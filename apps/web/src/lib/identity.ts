@@ -1,7 +1,15 @@
+export const roleLabels = {
+  owner: "Owner",
+  manager: "Manager",
+  sales_staff: "Sales Staff",
+  warehouse_staff: "Warehouse Staff",
+} as const;
+
 export type Account = {
   name: string;
   email: string;
-  role: string | null;
+  role: keyof typeof roleLabels | null;
+  organization_id: string | null;
   organization_name: string | null;
 };
 
