@@ -5,6 +5,12 @@ export const roleLabels = {
   warehouse_staff: "Warehouse Staff",
 } as const;
 
+export function invitationToken(value: unknown): string | undefined {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value)
+    ? value
+    : undefined;
+}
+
 export type Account = {
   name: string;
   email: string;

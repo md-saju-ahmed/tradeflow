@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
         source: "/reset-password/:token",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
+      ...["/invite/:token", "/login", "/register"].map((source) => ({
+        source,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      })),
     ];
   },
   async rewrites() {
