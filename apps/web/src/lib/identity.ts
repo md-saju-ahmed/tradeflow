@@ -17,6 +17,7 @@ export type Account = {
   role: keyof typeof roleLabels | null;
   organization_id: string | null;
   organization_name: string | null;
+  organization_currency: string | null;
 };
 
 export type OrganizationChoice = {

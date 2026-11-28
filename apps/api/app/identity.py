@@ -121,7 +121,7 @@ def principal(request: Request, db: Database) -> RowMapping:
             text("""
             SELECT u.id, u.name, u.email, s.token_hash, o.id AS organization_id,
                    CASE WHEN o.id IS NOT NULL THEN m.role END AS role,
-                   o.name AS organization_name
+                   o.name AS organization_name, o.currency AS organization_currency
             FROM sessions s JOIN users u ON u.id = s.user_id
             LEFT JOIN memberships m ON m.organization_id = s.active_organization_id
                 AND m.user_id = u.id AND m.status = 'active'
@@ -219,7 +219,14 @@ def account(response: Response, user: Principal) -> dict:
     response.headers["Cache-Control"] = "no-store"
     return {
         key: user[key]
-        for key in ("name", "email", "role", "organization_id", "organization_name")
+        for key in (
+            "name",
+            "email",
+            "role",
+            "organization_id",
+            "organization_name",
+            "organization_currency",
+        )
     }
 
 

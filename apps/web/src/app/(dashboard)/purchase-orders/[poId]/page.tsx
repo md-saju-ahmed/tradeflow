@@ -1,0 +1,133 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CatalogDenied } from "@/components/catalog-denied";
+import { PurchaseActions } from "@/components/purchase-actions";
+import { authenticatedGet, currentAccount } from "@/lib/current-account";
+import { quantity } from "@/lib/inventory";
+import {
+  purchaseAmount,
+  purchaseDate,
+  purchaseNumber,
+  purchaseStatuses,
+  type PurchaseDetail,
+} from "@/lib/purchases";
+
+export default async function PurchaseOrder({
+  params,
+}: PageProps<"/purchase-orders/[poId]">) {
+  const { poId } = await params;
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(poId)) notFound();
+  const [response, { role }] = await Promise.all([
+    authenticatedGet("/purchase-orders/" + poId),
+    currentAccount(),
+  ]);
+  if (response.status === 403)
+    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+  if (response.status === 404) notFound();
+  if (!response.ok) throw new Error("Unable to load purchase order.");
+  const order: PurchaseDetail = await response.json();
+  const currency = order.currency;
+  return (
+    <section className="space-y-5">
+      <Link href="/purchase-orders" className="text-sm text-primary underline">
+        Back to purchase orders
+      </Link>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-semibold">
+            {purchaseNumber(order.order_number)}
+          </h1>
+          <span className="inline-block rounded bg-muted px-2 py-1 text-sm font-medium">
+            {purchaseStatuses[order.status]}
+          </span>
+        </div>
+        {(role === "owner" || role === "manager") && (
+          <PurchaseActions id={order.id} status={order.status} />
+        )}
+      </header>
+      <dl className="max-w-xl divide-y rounded-lg border bg-card px-4">
+        {[
+          ["Receiving warehouse", order.warehouse],
+          ...(order.supplier ? [["Supplier", order.supplier]] : []),
+          ...(currency && order.total
+            ? [["Order total", purchaseAmount(order.total, currency)]]
+            : []),
+        ].map(([name, value]) => (
+          <div key={name} className="grid gap-1 py-3 sm:grid-cols-2">
+            <dt className="text-sm text-muted-foreground">{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Order lines</h2>
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted">
+              <tr>
+                {[
+                  "Product",
+                  "Ordered",
+                  "Received",
+                  ...(currency ? ["Unit cost", "Line total"] : []),
+                ].map((label) => (
+                  <th scope="col" key={label} className="px-4 py-3">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {order.lines.map((line) => (
+                <tr key={line.id}>
+                  <th scope="row" className="px-4 py-3 font-medium">
+                    {line.product}
+                    <div className="text-muted-foreground">{line.sku}</div>
+                  </th>
+                  <td className="px-4 py-3 tabular-nums">
+                    {quantity(line.ordered_quantity)}
+                  </td>
+                  <td className="px-4 py-3 tabular-nums">
+                    {quantity(line.received_quantity)}
+                  </td>
+                  {currency && (
+                    <>
+                      <td className="px-4 py-3 tabular-nums">
+                        {purchaseAmount(line.unit_cost ?? "0", currency)}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">
+                        {purchaseAmount(line.line_total ?? "0", currency)}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Status history</h2>
+        <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+          {order.history.map((item) => (
+            <li
+              key={item.id}
+              className="flex flex-wrap justify-between gap-2 py-3"
+            >
+              <span>
+                {purchaseStatuses[item.status]}{" "}
+                <span className="text-muted-foreground">by {item.actor}</span>
+              </span>
+              <time
+                className="text-sm text-muted-foreground"
+                dateTime={item.created_at}
+              >
+                {purchaseDate.format(new Date(item.created_at))} UTC
+              </time>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </section>
+  );
+}

@@ -8,8 +8,8 @@ type Entry = {
   unit?: string;
 };
 
-async function activeEntries(
-  path: "/warehouses" | "/products",
+export async function activeEntries(
+  path: "/warehouses" | "/products" | "/suppliers",
 ): Promise<Entry[]> {
   const entries: Entry[] = [];
   while (true) {
