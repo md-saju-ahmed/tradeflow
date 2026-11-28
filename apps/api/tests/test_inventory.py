@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from app import adjustments, transfers
+from app import adjustments, purchases, transfers
 from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
 
@@ -259,3 +259,63 @@ def test_transfer_moves_only_available_stock_and_reconciles(stock) -> None:
         == 1
     )
     assert reconcile_inventory(db, values["org"]) == []
+
+
+def test_purchase_transitions_record_actor_without_changing_stock(stock) -> None:
+    db, values = stock
+    supplier = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO suppliers (id, organization_id, name) VALUES (:supplier, :org, 'Test supplier')"
+        ),
+        {**values, "supplier": supplier},
+    )
+    manager = Tenant(values["org"], Role.MANAGER)
+    actor = {"id": values["actor"]}
+    draft = purchases.PurchaseDraft(
+        supplier_id=supplier,
+        warehouse_id=values["warehouse"],
+        lines=[
+            {"product_id": values["product"], "quantity": "2.25", "unit_cost": "1.525"}
+        ],
+    )
+    order = purchases.create_purchase(draft, manager, actor, db, uuid4())["id"]
+    with pytest.raises(HTTPException) as invalid, db.begin_nested():
+        purchases.transition_purchase(order, "approve", manager, actor, db, uuid4())
+    assert invalid.value.status_code == 409
+    for action in ("submit", "approve"):
+        key = uuid4()
+        outcome = purchases.transition_purchase(order, action, manager, actor, db, key)
+        assert (
+            purchases.transition_purchase(order, action, manager, actor, db, key)
+            == outcome
+        )
+    approved = purchases.purchase_detail(order, manager, db)
+    assert approved["status"] == "approved"
+    assert approved["total"] == "3.43125000"
+    assert {entry["status"] for entry in approved["history"]} == {
+        "draft",
+        "pending_approval",
+        "approved",
+    }
+    assert {entry["actor"] for entry in approved["history"]} == {"Tester"}
+    warehouse_view = purchases.purchase_detail(
+        order, Tenant(values["org"], Role.WAREHOUSE_STAFF), db
+    )
+    assert "supplier" not in warehouse_view and "total" not in warehouse_view
+    assert "unit_cost" not in warehouse_view["lines"][0]
+    assert (
+        purchases.transition_purchase(order, "cancel", manager, actor, db, uuid4())[
+            "status"
+        ]
+        == "cancelled"
+    )
+    assert (
+        db.execute(
+            text(
+                "SELECT count(*) FROM inventory_movements WHERE organization_id = :org"
+            ),
+            values,
+        ).scalar_one()
+        == 0
+    )

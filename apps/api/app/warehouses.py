@@ -171,6 +171,15 @@ def deactivate_warehouse(
     ).scalar_one_or_none()
     if has_stock:
         raise HTTPException(409, "This warehouse still has stock.")
+    has_open_orders = db.execute(
+        text("""
+            SELECT 1 FROM purchase_orders WHERE organization_id = :org AND warehouse_id = :id
+              AND status NOT IN ('received', 'cancelled') LIMIT 1
+        """),
+        values,
+    ).scalar_one_or_none()
+    if has_open_orders:
+        raise HTTPException(409, "This warehouse has open purchase orders.")
     db.execute(
         text(
             "UPDATE warehouses SET status = 'inactive', updated_at = now() WHERE id = :id AND organization_id = :org"
