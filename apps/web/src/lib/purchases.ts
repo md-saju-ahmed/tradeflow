@@ -25,6 +25,7 @@ export type PurchaseDetail = Purchase & {
     sku: string;
     ordered_quantity: string;
     received_quantity: string;
+    remaining_quantity: string;
     unit_cost?: string;
     line_total?: string;
   }[];
@@ -33,6 +34,17 @@ export type PurchaseDetail = Purchase & {
     status: PurchaseStatus;
     actor: string;
     created_at: string;
+  }[];
+  receipts: {
+    id: string;
+    created_at: string;
+    actor: string;
+    lines: {
+      line_id: string;
+      product: string;
+      sku: string;
+      accepted_quantity: string;
+    }[];
   }[];
 };
 

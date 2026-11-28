@@ -300,7 +300,7 @@ def purchase_detail(order_id: UUID, tenant: ActiveTenant, db: Database) -> dict:
         "financial": permits(tenant.role, Permission.VIEW_PURCHASE_FINANCIALS),
     }
     order = (
-        db.execute(text(ORDER_QUERY + " AND p.id = :id"), values)
+        db.execute(text(ORDER_QUERY + " AND p.id = :id FOR SHARE OF p"), values)
         .mappings()
         .one_or_none()
     )
@@ -309,10 +309,30 @@ def purchase_detail(order_id: UUID, tenant: ActiveTenant, db: Database) -> dict:
     lines = db.execute(
         text("""
             SELECT i.id, p.name AS product, p.sku, i.ordered_quantity, i.received_quantity,
+              i.ordered_quantity - i.received_quantity AS remaining_quantity,
               CASE WHEN :financial THEN i.unit_cost END AS unit_cost,
               CASE WHEN :financial THEN i.line_total END AS line_total
             FROM purchase_order_items i JOIN products p ON p.organization_id = i.organization_id AND p.id = i.product_id
             WHERE i.organization_id = :org AND i.purchase_order_id = :id ORDER BY i.position
+        """),
+        values,
+    ).mappings()
+    receipts = db.execute(
+        text("""
+            SELECT r.id, r.created_at, u.name AS actor, jsonb_agg(
+                jsonb_build_object('line_id', i.id, 'product', p.name, 'sku', p.sku,
+                    'accepted_quantity', CAST(ri.accepted_quantity AS text))
+                ORDER BY i.position
+            ) AS lines
+            FROM purchase_receipts r
+            JOIN users u ON u.id = r.received_by
+            JOIN purchase_receipt_items ri ON ri.organization_id = r.organization_id
+                AND ri.purchase_order_id = r.purchase_order_id AND ri.receipt_id = r.id
+            JOIN purchase_order_items i ON i.organization_id = ri.organization_id
+                AND i.purchase_order_id = ri.purchase_order_id AND i.id = ri.purchase_order_item_id
+            JOIN products p ON p.organization_id = i.organization_id AND p.id = i.product_id
+            WHERE r.organization_id = :org AND r.purchase_order_id = :id
+            GROUP BY r.id, u.name ORDER BY r.created_at, r.id
         """),
         values,
     ).mappings()
@@ -328,9 +348,15 @@ def purchase_detail(order_id: UUID, tenant: ActiveTenant, db: Database) -> dict:
     return {
         **serialize(order, "supplier", "currency", "total"),
         "history": [dict(row) for row in history],
+        "receipts": [dict(row) for row in receipts],
         "lines": [
             serialize(
-                row, "ordered_quantity", "received_quantity", "unit_cost", "line_total"
+                row,
+                "ordered_quantity",
+                "received_quantity",
+                "remaining_quantity",
+                "unit_cost",
+                "line_total",
             )
             for row in lines
         ],
