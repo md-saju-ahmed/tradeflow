@@ -26,17 +26,46 @@ def send_password_reset(self: Any, user_id: str, digest: str, link: str) -> None
         ).scalar_one_or_none()
     if recipient is None:
         return
+    deliver(
+        self,
+        recipient,
+        "Reset your TradeFlow password",
+        f"Set a new password within one hour:\n{link}",
+    )
+
+
+@celery.task(bind=True, max_retries=3, ignore_result=True)
+def send_invitation(self: Any, invitation_id: str, link: str) -> None:
+    with engine().connect() as db:
+        recipient = db.execute(
+            text("""
+                SELECT i.email FROM invitations i JOIN organizations o ON o.id = i.organization_id
+                WHERE i.id = :id AND i.accepted_at IS NULL AND i.revoked_at IS NULL
+                    AND i.expires_at > now() AND o.status = 'active'
+            """),
+            {"id": UUID(invitation_id)},
+        ).scalar_one_or_none()
+    if recipient:
+        deliver(
+            self,
+            recipient,
+            "Join your team on TradeFlow",
+            f"Accept your invitation within seven days:\n{link}",
+        )
+
+
+def deliver(task: Any, recipient: str, subject: str, body: str) -> None:
     message = EmailMessage()
     message["From"] = os.getenv("MAIL_FROM", "no-reply@tradeflow.test")
     message["To"] = recipient
-    message["Subject"] = "Reset your TradeFlow password"
-    message.set_content(f"Set a new password within one hour:\n{link}")
+    message["Subject"] = subject
+    message.set_content(body)
     try:
         with smtplib.SMTP(
             os.environ["SMTP_HOST"], int(os.getenv("SMTP_PORT", "1025")), timeout=5
         ) as smtp:
             smtp.send_message(message)
     except (OSError, smtplib.SMTPException):
-        if self.request.retries >= self.max_retries:
-            raise RuntimeError("Could not deliver a password reset email") from None
-        raise self.retry(countdown=2**self.request.retries) from None
+        if task.request.retries >= task.max_retries:
+            raise RuntimeError("Could not deliver a TradeFlow email") from None
+        raise task.retry(countdown=2**task.request.retries) from None

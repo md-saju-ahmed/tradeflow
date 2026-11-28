@@ -95,15 +95,32 @@ export function IdentityForm({
             <label htmlFor={id} className="text-sm font-medium">
               {field.label}
             </label>
-            <input
-              {...register(field.name)}
-              id={id}
-              type={field.type ?? "text"}
-              autoComplete={field.autoComplete}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? `${id}-error` : undefined}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
-            />
+            {field.options ? (
+              <select
+                {...register(field.name)}
+                id={id}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? `${id}-error` : undefined}
+                className="min-h-11 w-full rounded-md border border-input bg-background px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <option value="">Select a role</option>
+                {field.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                {...register(field.name)}
+                id={id}
+                type={field.type ?? "text"}
+                autoComplete={field.autoComplete}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? `${id}-error` : undefined}
+                className="min-h-11 w-full rounded-md border border-input bg-background px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+              />
+            )}
             {error && (
               <p id={`${id}-error`} className="text-sm text-destructive">
                 {error}

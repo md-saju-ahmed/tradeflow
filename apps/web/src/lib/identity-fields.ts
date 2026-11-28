@@ -1,4 +1,5 @@
 export type Field = {
+  options?: { value: string; label: string }[];
   name: string;
   label: string;
   type?: "email" | "password";
