@@ -10,6 +10,7 @@ from app.access import ActiveTenant, Permission, permits
 from app.audit import record_audit
 from app.idempotency import claim_request
 from app.identity import Database, Mutation, Principal
+from app.notifications import publish_notification
 
 router = APIRouter(prefix="/api/v1/purchase-orders", tags=["purchase orders"])
 Status = Literal[
@@ -233,6 +234,21 @@ def transition_purchase(
         order_id,
         {"previous_status": order["status"], "status": status},
     )
+    title, message = {
+        "submit": (
+            "Purchase approval requested",
+            "A purchase order is awaiting approval.",
+        ),
+        "approve": (
+            "Purchase order approved",
+            "An approved purchase order is ready for receiving.",
+        ),
+        "cancel": (
+            "Purchase order cancelled",
+            "The outstanding quantities on a purchase order were cancelled.",
+        ),
+    }[action]
+    publish_notification(db, org, "purchase", title, message, order_id)
     return {"id": order_id, "status": status}
 
 

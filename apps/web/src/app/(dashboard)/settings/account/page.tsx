@@ -1,13 +1,20 @@
 import { IdentityForm } from "@/components/identity-form";
+import { NotificationPreferenceForm } from "@/components/notification-controls";
 import {
   confirmationField,
   nameField,
   passwordField,
 } from "@/lib/identity-fields";
-import { currentAccount } from "@/lib/current-account";
+import { authenticatedGet, currentAccount } from "@/lib/current-account";
+import type { NotificationPreferences } from "@/lib/notifications";
 
 export default async function AccountSettings() {
-  const account = await currentAccount();
+  const [account, response] = await Promise.all([
+    currentAccount(),
+    authenticatedGet("/auth/notification-preferences"),
+  ]);
+  if (!response.ok) throw new Error("Unable to load notification preferences.");
+  const preferences: NotificationPreferences = await response.json();
   return (
     <div className="max-w-lg space-y-6">
       <h1 className="text-3xl font-semibold">Account settings</h1>
@@ -23,6 +30,13 @@ export default async function AccountSettings() {
           submit="Save name"
           success="Name saved."
         />
+      </section>
+      <section className="space-y-4 rounded-lg border bg-card p-6">
+        <h2 className="text-lg font-semibold">Notification emails</h2>
+        <p className="text-sm text-muted-foreground">
+          Choose which operational updates to receive by email.
+        </p>
+        <NotificationPreferenceForm preferences={preferences} />
       </section>
       <section className="space-y-4 rounded-lg border bg-card p-6">
         <h2 className="text-lg font-semibold">Change password</h2>

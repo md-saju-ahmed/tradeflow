@@ -29,7 +29,7 @@ export type OrganizationChoice = {
 export async function identityRequest(
   path: string,
   method: string,
-  body?: Record<string, string>,
+  body?: Record<string, string | boolean>,
   headers?: Record<string, string>,
 ) {
   const result = await fetch(`/api/v1${path}`, {

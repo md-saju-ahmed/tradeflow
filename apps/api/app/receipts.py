@@ -11,6 +11,7 @@ from app.access import ActiveTenant, Permission
 from app.audit import record_audit
 from app.idempotency import claim_request
 from app.identity import Database, Mutation, Principal
+from app.notifications import publish_notification
 from app.purchases import RequestKey
 
 router = APIRouter(prefix="/api/v1/purchase-orders", tags=["purchase orders"])
@@ -181,5 +182,17 @@ def receive_purchase(
             "previous_status": order["status"],
             "receipt_id": str(receipt_id),
         },
+    )
+    publish_notification(
+        db,
+        org,
+        "purchase",
+        "Purchase receipt recorded",
+        (
+            "A purchase order was fully received."
+            if status == "received"
+            else "A purchase order was partially received."
+        ),
+        order_id,
     )
     return {"id": receipt_id}

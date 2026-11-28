@@ -11,6 +11,7 @@ from app.access import ActiveTenant, Permission
 from app.audit import record_audit
 from app.idempotency import claim_request
 from app.identity import Database, Mutation, Principal
+from app.notifications import publish_notification
 from app.purchases import RequestKey
 
 router = APIRouter(prefix="/api/v1/sales-orders", tags=["sales orders"])
@@ -199,6 +200,18 @@ def fulfill_sale(
             "fulfillment_id": str(fulfillment_id),
         },
     )
+    publish_notification(
+        db,
+        org,
+        "sale",
+        "Sales fulfillment recorded",
+        (
+            "A sales order was fully fulfilled."
+            if status == "fulfilled"
+            else "A sales order was partially fulfilled."
+        ),
+        order_id,
+    )
     return {"id": fulfillment_id}
 
 
@@ -256,5 +269,13 @@ def cancel_sale(
         "sales_order",
         order_id,
         {"status": "cancelled", "previous_status": order["status"]},
+    )
+    publish_notification(
+        db,
+        org,
+        "sale",
+        "Sales order cancelled",
+        "The outstanding quantities on a sales order were cancelled.",
+        order_id,
     )
     return result

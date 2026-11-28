@@ -10,6 +10,7 @@ from app.access import ActiveTenant, Permission, permits
 from app.audit import record_audit
 from app.idempotency import claim_request
 from app.identity import Database, Mutation, Principal
+from app.notifications import publish_notification
 from app.purchases import RequestKey, serialize
 
 router = APIRouter(prefix="/api/v1/sales-orders", tags=["sales orders"])
@@ -246,6 +247,14 @@ def confirm_sale(
         "sales_order",
         order_id,
         {"previous_status": "draft", "status": "confirmed"},
+    )
+    publish_notification(
+        db,
+        org,
+        "sale",
+        "Sales order confirmed",
+        "A sales order is ready for fulfillment.",
+        order_id,
     )
     return result
 

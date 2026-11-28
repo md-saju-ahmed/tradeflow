@@ -12,6 +12,7 @@ from app.access import ActiveTenant, Permission, Role, permits_invitation
 from app.audit import record_audit
 from app.db import engine
 from app.identity import Database, Mutation, Principal, limit, token_hash
+from app.notifications import publish_notification
 from app.worker import send_invitation
 
 router = APIRouter(prefix="/api/v1")
@@ -208,6 +209,13 @@ def create_invitation(
             "invitation",
             invitation,
         )
+        publish_notification(
+            db,
+            tenant.organization_id,
+            "team",
+            "Team invitation created",
+            "An invitation was created for this organization.",
+        )
     link = f"{os.getenv('WEB_ORIGIN', 'http://localhost:3000')}/invite/{token}"
     try:
         send_invitation.apply_async(
@@ -297,6 +305,13 @@ def accept_invitation(data: TokenInput, user: Principal, db: Database) -> None:
     record_audit(
         db, org, user["id"], "invitation.accepted", "invitation", invitation["id"]
     )
+    publish_notification(
+        db,
+        org,
+        "team",
+        "Team invitation accepted",
+        "A new member accepted a team invitation.",
+    )
 
 
 @router.delete("/invitations/{invitation_id}", status_code=204, dependencies=[Mutation])
@@ -328,4 +343,11 @@ def revoke_invitation(
         "invitation.revoked",
         "invitation",
         invitation_id,
+    )
+    publish_notification(
+        db,
+        tenant.organization_id,
+        "team",
+        "Team invitation revoked",
+        "A team invitation was revoked.",
     )
