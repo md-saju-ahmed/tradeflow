@@ -62,7 +62,10 @@ export default async function DashboardLayout({
             <Link href="/team">Team</Link>
           )}
           {account.role === "owner" && (
-            <Link href="/settings/organization">Organization settings</Link>
+            <>
+              <Link href="/audit-log">Audit log</Link>
+              <Link href="/settings/organization">Organization settings</Link>
+            </>
           )}
         </nav>
       </aside>

@@ -1,14 +1,19 @@
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr, StringConstraints, field_validator
 from sqlalchemy import Uuid, bindparam, text
 
 from app.access import ActiveTenant, Permission, Role
 from app.audit import record_audit
-from app.identity import Database, Mutation, Principal
+from app.identity import Database, Mutation, OrganizationInput, Principal
 
 router = APIRouter(prefix="/api/v1/organizations")
+HAS_ORDERS = """
+    EXISTS (SELECT 1 FROM purchase_orders WHERE organization_id = :id)
+    OR EXISTS (SELECT 1 FROM sales_orders WHERE organization_id = :id)
+"""
 
 
 class OrganizationProfile(BaseModel):
@@ -17,6 +22,22 @@ class OrganizationProfile(BaseModel):
     address: str | None
     email: str | None
     phone: str | None
+    currency_locked: bool
+
+
+class OrganizationUpdate(OrganizationInput):
+    address: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None
+    ) = None
+    email: EmailStr | None = None
+    phone: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
+    ) = None
+
+    @field_validator("address", "email", "phone", mode="before")
+    @classmethod
+    def blank_as_none(cls, value):
+        return (value.strip() or None) if isinstance(value, str) else value
 
 
 class OrganizationChoice(BaseModel):
@@ -111,8 +132,8 @@ def organization_profile(
     tenant.require(Permission.MANAGE_ORGANIZATION)
     profile = (
         db.execute(
-            text("""
-            SELECT name, currency, address, email, phone
+            text(f"""
+            SELECT name, currency, address, email, phone, ({HAS_ORDERS}) AS currency_locked
             FROM organizations WHERE id = :id AND status = 'active'
         """).bindparams(bindparam("id", type_=Uuid())),
             {"id": tenant.organization_id},
@@ -124,3 +145,62 @@ def organization_profile(
         raise HTTPException(404, "Organization not found.")
     response.headers["Cache-Control"] = "no-store"
     return OrganizationProfile.model_validate(profile)
+
+
+@router.put("/{organization_id}", status_code=204, dependencies=[Mutation])
+def update_organization(
+    organization_id: UUID,
+    data: OrganizationUpdate,
+    tenant: ActiveTenant,
+    user: Principal,
+    db: Database,
+) -> None:
+    if organization_id != tenant.organization_id:
+        raise HTTPException(404, "Organization not found.")
+    tenant.require(Permission.MANAGE_ORGANIZATION)
+    params = {"id": organization_id}
+    # Order creation acquires this same row lock before reading the currency.
+    existing = (
+        db.execute(
+            text("""
+            SELECT name, currency, address, email, phone
+            FROM organizations WHERE id = :id AND status = 'active' FOR NO KEY UPDATE
+        """),
+            params,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if existing is None:
+        raise HTTPException(404, "Organization not found.")
+    if (
+        existing["currency"] != data.currency
+        and db.execute(
+            text(f"SELECT {HAS_ORDERS}"),
+            params,
+        ).scalar_one()
+    ):
+        raise HTTPException(
+            409, "Currency cannot change after the first purchase or sales order."
+        )
+    values = data.model_dump()
+    changed = [name for name, value in values.items() if existing[name] != value]
+    if not changed:
+        return
+    db.execute(
+        text("""
+            UPDATE organizations SET name = :name, currency = :currency, address = :address,
+                email = :email, phone = :phone, updated_at = now()
+            WHERE id = :id
+        """),
+        {**params, **values},
+    )
+    record_audit(
+        db,
+        organization_id,
+        user["id"],
+        "organization.updated",
+        "organization",
+        organization_id,
+        {"changed_fields": ", ".join(changed)},
+    )
