@@ -49,6 +49,23 @@ export default async function WarehouseDetails({
           </div>
         ))}
       </dl>
+      <nav
+        aria-label="Warehouse inventory"
+        className="flex flex-wrap gap-4 text-sm text-primary"
+      >
+        <Link
+          href={`/inventory/balances?warehouse_id=${warehouse.id}`}
+          className="underline"
+        >
+          Stock balances
+        </Link>
+        <Link
+          href={`/inventory?warehouse_id=${warehouse.id}`}
+          className="underline"
+        >
+          Stock movements
+        </Link>
+      </nav>
     </section>
   );
 }

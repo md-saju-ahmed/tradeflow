@@ -1,0 +1,138 @@
+import Link from "next/link";
+import {
+  InventoryFilters,
+  InventoryPagination,
+  inventoryFilters,
+} from "@/components/inventory-filters";
+import { authenticatedGet } from "@/lib/current-account";
+import {
+  movementLabels,
+  quantity,
+  type Movement,
+  type InventoryPage,
+} from "@/lib/inventory";
+
+const date = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
+export default async function InventoryMovements({
+  searchParams,
+}: PageProps<"/inventory">) {
+  const { filters, page } = inventoryFilters(await searchParams, true);
+  const response = await authenticatedGet(
+    `/inventory/movements?${filters}&offset=${(page - 1) * 25}`,
+  );
+  if (!(response.ok || response.status === 422))
+    throw new Error("Unable to load stock movements.");
+  const data: InventoryPage<Movement> | null = response.ok
+    ? await response.json()
+    : null;
+  return (
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold">Stock movements</h1>
+        <Link href="/inventory/balances" className="text-primary underline">
+          Stock balances
+        </Link>
+      </header>
+      <InventoryFilters filters={filters} ledger />
+      {!data ? (
+        <p role="alert" className="text-destructive">
+          Check that the date range is valid.
+        </p>
+      ) : data.items.length ? (
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted">
+              <tr>
+                {[
+                  "Time (UTC)",
+                  "Movement",
+                  "Product",
+                  "Warehouse",
+                  "On-hand change",
+                  "Reserved change",
+                  "Actor",
+                  "Source",
+                ].map((label, i) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className={
+                      "px-4 py-3" + (i === 4 || i === 5 ? " text-right" : "")
+                    }
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {data.items.map((item) => (
+                <tr key={item.id}>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <time dateTime={item.created_at}>
+                      {date.format(new Date(item.created_at))}
+                    </time>
+                  </td>
+                  <th scope="row" className="px-4 py-3 font-medium">
+                    {movementLabels[item.movement_type]}
+                  </th>
+                  <td className="px-4 py-3">
+                    <Link
+                      href={"/products/" + item.product_id}
+                      className="text-primary underline"
+                    >
+                      {item.product}
+                    </Link>
+                    <div className="text-muted-foreground">{item.sku}</div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link
+                      href={"/warehouses/" + item.warehouse_id}
+                      className="text-primary underline"
+                    >
+                      {item.warehouse}
+                    </Link>
+                    <div className="text-muted-foreground">
+                      {item.warehouse_code}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {quantity(item.on_hand_delta)} {item.unit}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {quantity(item.reserved_delta)} {item.unit}
+                  </td>
+                  <td className="px-4 py-3">{item.actor}</td>
+                  <td className="px-4 py-3">
+                    <div>{item.source_type.replaceAll("_", " ")}</div>
+                    <div className="break-all font-mono text-xs text-muted-foreground">
+                      {item.source_id}
+                    </div>
+                    {item.reason && (
+                      <p className="mt-1 break-words">{item.reason}</p>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p>No stock movements match these filters.</p>
+      )}
+      {data && (
+        <InventoryPagination
+          path="/inventory"
+          filters={filters}
+          page={page}
+          hasMore={data.has_more}
+        />
+      )}
+    </section>
+  );
+}
