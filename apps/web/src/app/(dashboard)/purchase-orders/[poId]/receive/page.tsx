@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CatalogDenied } from "@/components/catalog-denied";
-import { ReceivingForm } from "@/components/receiving-form";
+import { StockBatchForm } from "@/components/stock-batch-form";
 import { authenticatedGet } from "@/lib/current-account";
 import {
   purchaseDate,
@@ -44,7 +44,7 @@ export default async function ReceivePurchase({
         </p>
       </div>
       {order.status === "approved" || order.status === "partially_received" ? (
-        <ReceivingForm
+        <StockBatchForm
           id={order.id}
           warehouse={order.warehouse}
           lines={order.lines}

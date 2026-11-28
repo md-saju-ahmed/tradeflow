@@ -9,7 +9,8 @@ export default async function SalesOrders({
   const params = await searchParams;
   const status =
     typeof params.status === "string" &&
-    Object.hasOwn(salesStatuses, params.status)
+    (Object.hasOwn(salesStatuses, params.status) ||
+      params.status === "awaiting_fulfillment")
       ? params.status
       : "";
   const requested = typeof params.page === "string" ? Number(params.page) : 1;
@@ -54,6 +55,7 @@ export default async function SalesOrders({
             className="min-h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary"
           >
             <option value="">All statuses</option>
+            <option value="awaiting_fulfillment">Awaiting fulfillment</option>
             {Object.entries(salesStatuses).map(([key, value]) => (
               <option key={key} value={key}>
                 {value}

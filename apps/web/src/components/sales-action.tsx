@@ -4,18 +4,31 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { identityRequest } from "@/lib/identity";
 
-export function ConfirmSale({ id }: { id: string }) {
+export function SalesAction({
+  id,
+  action,
+}: {
+  id: string;
+  action: "confirm" | "cancel";
+}) {
   const router = useRouter();
   const key = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function confirm() {
+    if (
+      action === "cancel" &&
+      !window.confirm(
+        "Cancel this order and release any outstanding reservations? Fulfilled quantities will remain in the order history.",
+      )
+    )
+      return;
     key.current ??= crypto.randomUUID();
     setPending(true);
     setError("");
     try {
       await identityRequest(
-        "/sales-orders/" + id + "/actions/confirm",
+        "/sales-orders/" + id + "/actions/" + action,
         "POST",
         undefined,
         { "Idempotency-Key": key.current },
@@ -23,7 +36,7 @@ export function ConfirmSale({ id }: { id: string }) {
       router.refresh();
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Unable to confirm the order.",
+        error instanceof Error ? error.message : "Unable to update the order.",
       );
     } finally {
       setPending(false);
@@ -35,9 +48,17 @@ export function ConfirmSale({ id }: { id: string }) {
         type="button"
         onClick={confirm}
         disabled={pending}
-        className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+        className={
+          action === "cancel"
+            ? "min-h-11 rounded-md px-3 text-sm text-destructive underline focus-visible:outline-2 disabled:opacity-60"
+            : "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+        }
       >
-        {pending ? "Confirming…" : "Confirm order"}
+        {pending
+          ? "Working…"
+          : action === "confirm"
+            ? "Confirm order"
+            : "Cancel order"}
       </button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

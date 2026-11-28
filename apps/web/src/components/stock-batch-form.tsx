@@ -3,9 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { quantity } from "@/lib/inventory";
-import type { PurchaseDetail } from "@/lib/purchases";
-
-type Accepted = { line_id: string; accepted_quantity: string };
+type BatchLine = {
+  id: string;
+  product: string;
+  sku: string;
+  ordered_quantity: string;
+  received_quantity: string;
+  remaining_quantity: string;
+};
+type BatchQuantity = { line_id: string; quantity: string };
 const primary =
   "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 
@@ -14,28 +20,35 @@ function scaled(value: string): bigint {
   return BigInt(whole + fraction.padEnd(4, "0"));
 }
 
-export function ReceivingForm({
+export function StockBatchForm({
   id,
   warehouse,
   lines,
+  kind = "receipt",
 }: {
   id: string;
   warehouse: string;
-  lines: PurchaseDetail["lines"];
+  lines: BatchLine[];
+  kind?: "receipt" | "fulfillment";
 }) {
   const router = useRouter();
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [reviewing, setReviewing] = useState(false);
   const [request, setRequest] = useState<{
-    lines: Accepted[];
+    lines: BatchQuantity[];
     key: string;
   } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
+  const receipt = kind === "receipt";
+  const verb = receipt ? "accepted" : "fulfilled";
+  const capitalized = receipt ? "Accepted" : "Fulfilled";
+  const orderPath = (receipt ? "/purchase-orders/" : "/sales-orders/") + id;
+
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const accepted: Accepted[] = [];
+    const accepted: BatchQuantity[] = [];
     for (const line of lines) {
       const value = inputs[line.id]?.trim();
       if (!value) continue;
@@ -48,15 +61,15 @@ export function ReceivingForm({
       const units = scaled(value);
       if (units > scaled(line.remaining_quantity)) {
         setError(
-          `Accepted quantity exceeds the remaining quantity for ${line.product}.`,
+          `${capitalized} quantity exceeds the ${receipt ? "remaining quantity" : "outstanding reservation"} for ${line.product}.`,
         );
         return;
       }
       if (units > BigInt(0))
-        accepted.push({ line_id: line.id, accepted_quantity: quantity(value) });
+        accepted.push({ line_id: line.id, quantity: quantity(value) });
     }
     if (!accepted.length) {
-      setError("Enter at least one accepted quantity.");
+      setError(`Enter at least one ${verb} quantity.`);
       return;
     }
     if (JSON.stringify(request?.lines) !== JSON.stringify(accepted))
@@ -70,26 +83,34 @@ export function ReceivingForm({
     setPending(true);
     setError("");
     try {
-      const response = await fetch(`/api/v1/purchase-orders/${id}/receipts`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": request.key,
+      const response = await fetch(
+        "/api/v1" + orderPath + (receipt ? "/receipts" : "/fulfillments"),
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": request.key,
+          },
+          body: JSON.stringify({
+            lines: request.lines.map((line) => ({
+              line_id: line.line_id,
+              [verb + "_quantity"]: line.quantity,
+            })),
+          }),
         },
-        body: JSON.stringify({ lines: request.lines }),
-      });
+      );
       const result = await response.json();
       if (!response.ok)
         throw new Error(
-          result.error?.message ?? "Unable to record the receipt.",
+          result.error?.message ?? `Unable to record the ${kind}.`,
         );
-      router.replace("/purchase-orders/" + id);
+      router.replace(orderPath);
       router.refresh();
     } catch (error) {
       setError(
         error instanceof Error
           ? error.message
-          : "Unable to record the receipt.",
+          : `Unable to record the ${kind}.`,
       );
       setPending(false);
     }
@@ -98,15 +119,18 @@ export function ReceivingForm({
   if (reviewing && request)
     return (
       <section className="max-w-xl space-y-4 rounded-lg border bg-card p-5">
-        <h2 className="text-xl font-semibold">Review receipt</h2>
+        <h2 className="text-xl font-semibold">Review {kind}</h2>
         <p>
-          Accepted quantities will be added to <strong>{warehouse}</strong>.
+          {receipt
+            ? "Accepted quantities will be added to "
+            : "Fulfilled quantities will be removed from stock and reservations at "}
+          <strong>{warehouse}</strong>.
         </p>
         <ul className="space-y-2">
           {request.lines.map((entry) => (
             <li key={entry.line_id}>
               {lines.find((line) => line.id === entry.line_id)?.product}:{" "}
-              {entry.accepted_quantity} accepted
+              {entry.quantity} {verb}
             </li>
           ))}
         </ul>
@@ -122,7 +146,7 @@ export function ReceivingForm({
             disabled={pending}
             onClick={submit}
           >
-            {pending ? "Recording…" : "Confirm receipt"}
+            {pending ? "Recording…" : "Confirm " + kind}
           </button>
           <button
             type="button"
@@ -133,7 +157,7 @@ export function ReceivingForm({
               setError("");
             }}
           >
-            Edit receipt
+            Edit {kind}
           </button>
         </div>
       </section>
@@ -142,8 +166,7 @@ export function ReceivingForm({
   return (
     <form onSubmit={review} noValidate className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Enter the quantities accepted in this batch. Leave the other lines
-        blank.
+        Enter the quantities {verb} in this batch. Leave the other lines blank.
       </p>
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-left text-sm">
@@ -152,9 +175,9 @@ export function ReceivingForm({
               {[
                 "Product",
                 "Ordered",
-                "Received",
-                "Remaining",
-                "Accepted now",
+                receipt ? "Received" : "Fulfilled",
+                receipt ? "Remaining" : "Reserved",
+                capitalized + " now",
               ].map((label) => (
                 <th key={label} scope="col" className="px-4 py-3">
                   {label}
@@ -180,7 +203,7 @@ export function ReceivingForm({
                 ))}
                 <td className="px-4 py-3">
                   <input
-                    aria-label={`Accepted quantity for ${line.product} (${line.sku})`}
+                    aria-label={`${capitalized} quantity for ${line.product} (${line.sku})`}
                     inputMode="decimal"
                     disabled={scaled(line.remaining_quantity) === BigInt(0)}
                     value={inputs[line.id] ?? ""}
@@ -204,7 +227,7 @@ export function ReceivingForm({
         </p>
       )}
       <button type="submit" className={primary}>
-        Review receipt
+        Review {kind}
       </button>
     </form>
   );

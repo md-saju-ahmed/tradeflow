@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ConfirmSale } from "@/components/confirm-sale";
+import { SalesAction } from "@/components/sales-action";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { quantity } from "@/lib/inventory";
 import { purchaseAmount, purchaseDate } from "@/lib/purchases";
@@ -33,9 +33,27 @@ export default async function SalesOrder({
             {salesStatuses[order.status]}
           </span>
         </div>
-        {order.status === "draft" && role !== "warehouse_staff" && (
-          <ConfirmSale id={order.id} />
-        )}
+        <div className="flex flex-wrap items-start gap-3">
+          {order.status === "draft" && role !== "warehouse_staff" && (
+            <SalesAction id={order.id} action="confirm" />
+          )}
+          {(order.status === "confirmed" ||
+            order.status === "partially_fulfilled") &&
+            role !== "sales_staff" && (
+              <Link
+                href={`/sales-orders/${order.id}/fulfill`}
+                className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+              >
+                Fulfill order
+              </Link>
+            )}
+          {(order.status === "draft" ||
+            order.status === "confirmed" ||
+            order.status === "partially_fulfilled") &&
+            role !== "warehouse_staff" && (
+              <SalesAction id={order.id} action="cancel" />
+            )}
+        </div>
       </header>
       <dl className="max-w-xl divide-y rounded-lg border bg-card px-4">
         {[
@@ -101,6 +119,36 @@ export default async function SalesOrder({
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Fulfillment history</h2>
+        {order.fulfillments.length ? (
+          <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+            {order.fulfillments.map((batch, index) => (
+              <li key={batch.id} className="space-y-2 py-3">
+                <h3 className="font-medium">Fulfillment {index + 1}</h3>
+                <p className="text-sm text-muted-foreground">
+                  Recorded by {batch.actor} on{" "}
+                  <time dateTime={batch.created_at}>
+                    {purchaseDate.format(new Date(batch.created_at))} UTC
+                  </time>
+                </p>
+                <ul className="space-y-1 text-sm">
+                  {batch.lines.map((line) => (
+                    <li key={line.line_id}>
+                      {line.product} ({line.sku}):{" "}
+                      {quantity(line.fulfilled_quantity)} fulfilled
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No fulfillments recorded.
+          </p>
+        )}
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Status history</h2>
