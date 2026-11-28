@@ -20,6 +20,18 @@ export type InvoiceParty = {
 
 export type InvoiceDetail = InvoiceSummary & {
   sales_order_id: string;
+  paid_amount: string;
+  outstanding_amount: string;
+  replacement_invoice_id: string | null;
+  payments: {
+    id: string;
+    amount: string;
+    payment_date: string;
+    method: string;
+    reference: string;
+    notes: string;
+    recorded_by: string;
+  }[];
   snapshot: {
     order_number: number;
     organization: InvoiceParty;
