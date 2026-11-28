@@ -25,6 +25,7 @@ export default async function DashboardLayout({
           className="mt-5 flex flex-wrap gap-4 text-sm md:flex-col"
         >
           <Link href="/dashboard">Overview</Link>
+          <Link href="/products">Products</Link>
           <Link href="/settings/account">Account settings</Link>
           {(account.role === "owner" || account.role === "manager") && (
             <Link href="/team">Team</Link>

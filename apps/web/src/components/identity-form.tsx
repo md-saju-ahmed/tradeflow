@@ -13,7 +13,7 @@ type FormProps = {
   fields: Field[];
   endpoint: string;
   submit: string;
-  method?: "POST" | "PATCH";
+  method?: "POST" | "PATCH" | "PUT";
   next?: string;
   token?: string;
   success?: string;
