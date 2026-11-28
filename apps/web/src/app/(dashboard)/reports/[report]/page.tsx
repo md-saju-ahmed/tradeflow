@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CatalogDenied } from "@/components/catalog-denied";
 import { InventoryPagination } from "@/components/inventory-filters";
+import { ReportExport } from "@/components/report-export";
 import {
   reportButton,
   ReportDateFields,
@@ -249,6 +250,8 @@ export default async function Report({
       ? requested
       : 1;
   const path = `/reports/${kind}`;
+  const exportQuery = new URLSearchParams(filters);
+  exportQuery.set("kind", kind);
   const query = new URLSearchParams(filters);
   query.set("offset", String((page - 1) * 25));
   const { role } = await currentAccount();
@@ -325,6 +328,10 @@ export default async function Report({
       )}
       {data && (
         <>
+          <ReportExport
+            key={exportQuery.toString()}
+            query={exportQuery.toString()}
+          />
           {"totals" in data ? (
             <FinancialResults data={data} sales={kind === "sales"} />
           ) : "currency" in data ? (

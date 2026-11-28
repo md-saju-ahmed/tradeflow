@@ -57,6 +57,33 @@ WAREHOUSE_FILTER = """
 """
 
 
+FINANCIAL_ROWS = """
+    SELECT id, source_id, number, contact, occurred_at, currency, total::text AS total
+    FROM events ORDER BY occurred_at DESC, id DESC
+"""
+VALUATION_GROUPS = f"""
+    SELECT w.id AS warehouse_id, w.name AS warehouse, w.code AS warehouse_code,
+        c.id AS category_id, c.name AS category, sum(i.on_hand_quantity * p.cost_price) AS value
+    {VALUATION_SOURCE} {WAREHOUSE_FILTER}
+    AND strpos(lower(coalesce(c.name, 'Uncategorized')), lower(:category)) > 0
+    GROUP BY w.id, c.id
+"""
+VALUATION_ROWS = """
+    SELECT warehouse_id, warehouse, warehouse_code, category_id, category, value::text AS value
+    FROM groups ORDER BY lower(warehouse), warehouse_id, lower(category) NULLS LAST, category_id
+"""
+LOW_STOCK_ROWS = f"""
+    SELECT w.id AS warehouse_id, w.name AS warehouse, w.code AS warehouse_code,
+        p.id AS product_id, p.name AS product, p.sku, u.name AS unit,
+        coalesce(i.available_quantity, 0)::text AS available, t.threshold::text AS threshold,
+        {BELOW_THRESHOLD} AS low_stock
+    {THRESHOLD_SOURCE} {WAREHOUSE_FILTER}
+    AND (:configured OR {BELOW_THRESHOLD})
+    AND (strpos(lower(p.name), lower(:product)) > 0 OR strpos(lower(p.sku), lower(:product)) > 0)
+    ORDER BY lower(w.name), w.id, lower(p.name), p.id
+"""
+
+
 def report_dates(start: date | None = None, end: date | None = None) -> dict:
     if start and end and start > end:
         raise HTTPException(422, "The start date must be on or before the end date.")
@@ -81,8 +108,7 @@ def financial_report(db: Connection, source: str, params: dict) -> dict:
             ), latest_days AS (
                 SELECT DISTINCT day FROM daily ORDER BY day DESC LIMIT 32
             ), entries AS (
-                SELECT id, source_id, number, contact, occurred_at, currency, total::text AS total
-                FROM events ORDER BY occurred_at DESC, id DESC LIMIT 26 OFFSET :offset
+                {FINANCIAL_ROWS} LIMIT 26 OFFSET :offset
             )
             SELECT
                 coalesce((SELECT jsonb_agg(to_jsonb(s) ORDER BY currency) FROM summary s), '[]') AS totals,
@@ -227,16 +253,8 @@ def valuation_report(
     row = (
         db.execute(
             text(f"""
-            WITH groups AS (
-                SELECT w.id AS warehouse_id, w.name AS warehouse, w.code AS warehouse_code,
-                    c.id AS category_id, c.name AS category, sum(i.on_hand_quantity * p.cost_price) AS value
-                {VALUATION_SOURCE} {WAREHOUSE_FILTER}
-                AND strpos(lower(coalesce(c.name, 'Uncategorized')), lower(:category)) > 0
-                GROUP BY w.id, c.id
-            ), entries AS (
-                SELECT warehouse_id, warehouse, warehouse_code, category_id, category, value::text AS value
-                FROM groups ORDER BY lower(warehouse), warehouse_id, lower(category) NULLS LAST, category_id
-                LIMIT 26 OFFSET :offset
+            WITH groups AS ({VALUATION_GROUPS}), entries AS (
+                {VALUATION_ROWS} LIMIT 26 OFFSET :offset
             )
             SELECT
                 (SELECT coalesce(sum(value), 0)::text FROM groups) AS total,
@@ -273,16 +291,7 @@ def low_stock_report(
     response.headers["Cache-Control"] = "no-store"
     return page(
         db,
-        f"""
-            SELECT w.id AS warehouse_id, w.name AS warehouse, w.code AS warehouse_code,
-                p.id AS product_id, p.name AS product, p.sku, u.name AS unit,
-                coalesce(i.available_quantity, 0)::text AS available, t.threshold::text AS threshold,
-                {BELOW_THRESHOLD} AS low_stock
-            {THRESHOLD_SOURCE} {WAREHOUSE_FILTER}
-            AND (:configured OR {BELOW_THRESHOLD})
-            AND (strpos(lower(p.name), lower(:product)) > 0 OR strpos(lower(p.sku), lower(:product)) > 0)
-            ORDER BY lower(w.name), w.id, lower(p.name), p.id LIMIT :limit OFFSET :offset
-        """,
+        LOW_STOCK_ROWS + " LIMIT :limit OFFSET :offset",
         {
             "org": tenant.organization_id,
             "warehouse": warehouse.strip(),

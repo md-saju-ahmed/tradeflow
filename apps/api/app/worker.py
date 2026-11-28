@@ -10,7 +10,38 @@ from sqlalchemy import text
 from app.db import engine
 
 celery = Celery("tradeflow", broker=os.getenv("REDIS_URL"))
-celery.conf.update(task_ignore_result=True, task_default_queue="tradeflow")
+celery.conf.update(
+    task_ignore_result=True,
+    task_default_queue="tradeflow",
+    beat_schedule={
+        "process-report-exports": {
+            "task": "app.worker.process_report_exports",
+            "schedule": 5.0,
+            "options": {"expires": 10},
+        },
+        "cleanup-expired-records": {
+            "task": "app.worker.cleanup_expired_records",
+            "schedule": 60.0,
+            "options": {"expires": 60},
+        },
+    },
+)
+
+
+@celery.task(time_limit=40)
+def process_report_exports() -> None:
+    from app.report_exports import process_export
+
+    with engine().begin() as db:
+        process_export(db)
+
+
+@celery.task(time_limit=40)
+def cleanup_expired_records() -> None:
+    from app.report_exports import delete_expired
+
+    with engine().begin() as db:
+        delete_expired(db)
 
 
 @celery.task(bind=True, max_retries=3, ignore_result=True)

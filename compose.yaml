@@ -72,5 +72,13 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
 
+  beat:
+    build: ./apps/api
+    environment: *api-environment
+    command: ["celery", "-A", "app.worker", "beat", "--loglevel=INFO", "--schedule=/tmp/tradeflow-celerybeat"]
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   postgres-data:
