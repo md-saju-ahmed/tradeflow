@@ -584,6 +584,150 @@ def test_issued_invoice_preserves_fulfilled_sale_and_pdf(stock) -> None:
     assert reconcile_inventory(db, values["org"]) == []
 
 
+def test_manual_payments_and_invoice_replacement(stock) -> None:
+    db, values = stock
+    customer = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO customers (id, organization_id, name) VALUES (:customer, :org, 'Payment customer')"
+        ),
+        {**values, "customer": customer},
+    )
+    actor = {"id": values["actor"]}
+    seller = Tenant(values["org"], Role.SALES_STAFF)
+    manager = Tenant(values["org"], Role.MANAGER)
+    staff = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    append(db, values, "receipt", "2", "0")
+
+    def issue():
+        draft = sales.SalesDraft(
+            customer_id=customer,
+            warehouse_id=values["warehouse"],
+            confirm_now=True,
+            lines=[
+                {"product_id": values["product"], "quantity": "1", "unit_price": "10"}
+            ],
+        )
+        order = sales.create_sale(draft, seller, actor, db, uuid4())["id"]
+        line = sales.sale_detail(order, seller, db)["lines"][0]["id"]
+        batch = fulfillment.FulfillmentInput(
+            lines=[{"line_id": line, "fulfilled_quantity": "1"}]
+        )
+        fulfillment.fulfill_sale(order, batch, staff, actor, db, uuid4())
+        data = invoices.InvoiceInput(sales_order_id=order)
+        return data, invoices.issue_invoice(data, seller, actor, db, uuid4())["id"]
+
+    def payment(amount: str):
+        return invoices.PaymentInput(
+            amount=amount,
+            payment_date="2026-11-29",
+            method="Bank transfer",
+            reference="REF-01",
+            notes="Received manually",
+        )
+
+    _, payable = issue()
+    with pytest.raises(ValidationError):
+        payment("0")
+    with pytest.raises(ValidationError):
+        payment("0.000000001")
+    with pytest.raises(HTTPException) as forbidden:
+        invoices.record_payment(payable, payment("4"), staff, actor, db, uuid4())
+    assert forbidden.value.status_code == 403
+    other_org = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO organizations (id, name, currency) VALUES (:org, 'Other tenant', 'USD')"
+        ),
+        {"org": other_org},
+    )
+    with pytest.raises(HTTPException) as other_tenant, db.begin_nested():
+        invoices.record_payment(
+            payable, payment("4"), Tenant(other_org, Role.OWNER), actor, db, uuid4()
+        )
+    assert other_tenant.value.status_code == 404
+
+    key = uuid4()
+    first = invoices.record_payment(payable, payment("4"), seller, actor, db, key)
+    assert (
+        invoices.record_payment(payable, payment("4.00"), seller, actor, db, key)
+        == first
+    )
+    with pytest.raises(HTTPException, match="different details"), db.begin_nested():
+        invoices.record_payment(payable, payment("5"), seller, actor, db, key)
+    partial = invoices.invoice_detail(payable, seller, db, Response())
+    assert (
+        partial["payment_status"],
+        partial["paid_amount"],
+        partial["outstanding_amount"],
+    ) == ("partially_paid", "4.00000000", "6.00000000")
+    assert partial["payments"] == [
+        {
+            "id": str(first["id"]),
+            "amount": "4.00000000",
+            "payment_date": "2026-11-29",
+            "method": "Bank transfer",
+            "reference": "REF-01",
+            "notes": "Received manually",
+            "recorded_by": "Tester",
+        }
+    ]
+    with pytest.raises(
+        HTTPException, match="exceeds the outstanding balance"
+    ), db.begin_nested():
+        invoices.record_payment(
+            payable, payment("6.00000001"), seller, actor, db, uuid4()
+        )
+    with pytest.raises(
+        HTTPException, match="Only active unpaid invoices"
+    ), db.begin_nested():
+        invoices.void_invoice(payable, manager, actor, db, uuid4())
+    invoices.record_payment(payable, payment("6"), seller, actor, db, uuid4())
+    paid = invoices.invoice_detail(payable, seller, db, Response())
+    assert paid["payment_status"] == "paid"
+    assert paid["outstanding_amount"] == "0.00000000"
+    assert len(paid["payments"]) == 2
+
+    order, unpaid = issue()
+    original = invoices.invoice_detail(unpaid, seller, db, Response())
+    with pytest.raises(HTTPException) as cannot_void:
+        invoices.void_invoice(unpaid, seller, actor, db, uuid4())
+    assert cannot_void.value.status_code == 403
+    void_key = uuid4()
+    assert invoices.void_invoice(unpaid, manager, actor, db, void_key) == {"id": unpaid}
+    assert invoices.void_invoice(unpaid, manager, actor, db, void_key) == {"id": unpaid}
+    with pytest.raises(
+        HTTPException, match="Voided invoices cannot receive payments"
+    ), db.begin_nested():
+        invoices.record_payment(unpaid, payment("1"), seller, actor, db, uuid4())
+    assert "active_invoice_id" not in sales.sale_detail(
+        order.sales_order_id, seller, db
+    )
+    replacement = invoices.issue_invoice(order, seller, actor, db, uuid4())["id"]
+    old = invoices.invoice_detail(unpaid, seller, db, Response())
+    assert old["voided_at"] is not None
+    assert old["snapshot"] == original["snapshot"]
+    assert old["outstanding_amount"] == "0"
+    assert old["replacement_invoice_id"] == replacement
+    pdf = invoices.download_invoice(unpaid, seller, db)
+    assert "Voided" in PdfReader(BytesIO(pdf.body)).pages[0].extract_text()
+    history = invoices.list_invoices(seller, db, Response())["items"]
+    assert [item["invoice_number"] for item in history] == [3, 2, 1]
+    assert [item["id"] for item in history] == [replacement, unpaid, payable]
+    assert history[1]["voided_at"] == old["voided_at"]
+    assert (
+        db.execute(
+            text("""
+            SELECT action, count(*) FROM audit_logs
+            WHERE organization_id = :org AND action IN ('invoice.payment_recorded', 'invoice.voided')
+            GROUP BY action ORDER BY action
+        """),
+            values,
+        ).all()
+        == [("invoice.payment_recorded", 2), ("invoice.voided", 1)]
+    )
+
+
 def test_purchase_receipts_update_only_accepted_stock(stock) -> None:
     db, values = stock
     supplier = uuid4()

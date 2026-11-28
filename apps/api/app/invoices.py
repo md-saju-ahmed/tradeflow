@@ -1,9 +1,12 @@
+from datetime import date
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import Connection, text
+from sqlalchemy.engine import RowMapping
 
 from app.access import ActiveTenant, Permission
 from app.audit import record_audit
@@ -11,13 +14,27 @@ from app.fulfillment import lock_order
 from app.idempotency import claim_request
 from app.identity import Database, Mutation, Principal
 from app.invoice_pdf import render_invoice
-from app.purchases import RequestKey, serialize
+from app.purchases import RequestKey
 
 router = APIRouter(prefix="/api/v1/invoices", tags=["invoices"])
 
 
 class InvoiceInput(BaseModel):
     sales_order_id: UUID
+
+
+class PaymentInput(BaseModel):
+    amount: Annotated[Decimal, Field(gt=0, max_digits=34, decimal_places=8)]
+    payment_date: date
+    method: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
+    ]
+    reference: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    ]
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = (
+        ""
+    )
 
 
 @router.post("", status_code=201, dependencies=[Mutation])
@@ -123,7 +140,8 @@ def list_invoices(
     rows = (
         db.execute(
             text("""
-            SELECT id, invoice_number, issued_at, currency, total, payment_status, voided_at,
+            SELECT id, invoice_number, issued_at, currency, CAST(total AS text) AS total,
+                payment_status, voided_at,
                 snapshot -> 'customer' ->> 'name' AS customer
             FROM invoices
             WHERE organization_id = :org AND (
@@ -143,9 +161,128 @@ def list_invoices(
     )
     response.headers["Cache-Control"] = "no-store"
     return {
-        "items": [serialize(row, "total") for row in rows[:25]],
+        "items": [dict(row) for row in rows[:25]],
         "has_more": len(rows) > 25,
     }
+
+
+def lock_invoice(db: Connection, params: dict) -> RowMapping:
+    row = (
+        db.execute(
+            text("""
+            SELECT payment_status, voided_at FROM invoices
+            WHERE organization_id = :org AND id = :invoice FOR NO KEY UPDATE
+        """),
+            params,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        raise HTTPException(404, "Invoice not found.")
+    return row
+
+
+@router.post("/{invoice_id}/payments", status_code=201, dependencies=[Mutation])
+def record_payment(
+    invoice_id: UUID,
+    data: PaymentInput,
+    tenant: ActiveTenant,
+    user: Principal,
+    db: Database,
+    key: RequestKey,
+) -> dict:
+    tenant.require(Permission.MANAGE_INVOICES)
+    org, actor = tenant.organization_id, user["id"]
+    canonical = data.model_copy(update={"amount": Decimal(f"{data.amount:.8f}")})
+    payment_id, created = claim_request(
+        db,
+        org,
+        actor,
+        "invoice.payment",
+        key,
+        f"{invoice_id}:{canonical.model_dump_json()}",
+    )
+    if not created:
+        return {"id": payment_id}
+
+    params = {
+        "org": org,
+        "invoice": invoice_id,
+        "id": payment_id,
+        "actor": actor,
+        **canonical.model_dump(),
+    }
+    invoice = lock_invoice(db, params)
+    if invoice["voided_at"] is not None:
+        raise HTTPException(409, "Voided invoices cannot receive payments.")
+    balance = db.execute(
+        text("""
+            SELECT i.total - coalesce((
+                SELECT sum(p.amount) FROM payment_entries p
+                WHERE p.organization_id = i.organization_id AND p.invoice_id = i.id
+            ), 0)
+            FROM invoices i WHERE i.organization_id = :org AND i.id = :invoice
+        """),
+        params,
+    ).scalar_one()
+    if data.amount > balance:
+        raise HTTPException(409, "The payment exceeds the outstanding balance.")
+
+    db.execute(
+        text("""
+            INSERT INTO payment_entries (id, organization_id, invoice_id, amount,
+                payment_date, method, reference, notes, recorded_by)
+            VALUES (:id, :org, :invoice, :amount, :payment_date, :method, :reference, :notes, :actor)
+        """),
+        params,
+    )
+    status = "paid" if data.amount == balance else "partially_paid"
+    db.execute(
+        text("""
+            UPDATE invoices SET payment_status = :status
+            WHERE organization_id = :org AND id = :invoice
+        """),
+        {**params, "status": status},
+    )
+    record_audit(
+        db,
+        org,
+        actor,
+        "invoice.payment_recorded",
+        "invoice",
+        invoice_id,
+        {"payment_id": str(payment_id), "payment_status": status},
+    )
+    return {"id": payment_id}
+
+
+@router.post("/{invoice_id}/actions/void", dependencies=[Mutation])
+def void_invoice(
+    invoice_id: UUID,
+    tenant: ActiveTenant,
+    user: Principal,
+    db: Database,
+    key: RequestKey,
+) -> dict:
+    tenant.require(Permission.VOID_INVOICES)
+    org, actor = tenant.organization_id, user["id"]
+    _, created = claim_request(db, org, actor, "invoice.void", key, str(invoice_id))
+    if not created:
+        return {"id": invoice_id}
+    params = {"org": org, "invoice": invoice_id}
+    invoice = lock_invoice(db, params)
+    if invoice["voided_at"] is not None or invoice["payment_status"] != "unpaid":
+        raise HTTPException(409, "Only active unpaid invoices can be voided.")
+    db.execute(
+        text("""
+            UPDATE invoices SET voided_at = statement_timestamp()
+            WHERE organization_id = :org AND id = :invoice
+        """),
+        params,
+    )
+    record_audit(db, org, actor, "invoice.voided", "invoice", invoice_id)
+    return {"id": invoice_id}
 
 
 def get_invoice(invoice_id: UUID, tenant: ActiveTenant, db: Connection) -> dict:
@@ -153,9 +290,29 @@ def get_invoice(invoice_id: UUID, tenant: ActiveTenant, db: Connection) -> dict:
     row = (
         db.execute(
             text("""
-            SELECT id, sales_order_id, invoice_number, issued_at, currency, total,
-                payment_status, voided_at, snapshot
-            FROM invoices WHERE organization_id = :org AND id = :id
+            SELECT i.id, i.sales_order_id, i.invoice_number, i.issued_at, i.currency,
+                CAST(i.total AS text) AS total,
+                i.payment_status, i.voided_at, i.snapshot,
+                coalesce(payments.entries, '[]'::jsonb) AS payments,
+                CAST(coalesce(payments.total, 0) AS text) AS paid_amount,
+                CAST(CASE WHEN i.voided_at IS NULL THEN i.total - coalesce(payments.total, 0) ELSE 0 END
+                    AS text) AS outstanding_amount,
+                CASE WHEN i.voided_at IS NOT NULL THEN (
+                    SELECT r.id FROM invoices r WHERE r.organization_id = i.organization_id
+                        AND r.sales_order_id = i.sales_order_id AND r.voided_at IS NULL
+                ) END AS replacement_invoice_id
+            FROM invoices i
+            CROSS JOIN LATERAL (
+                SELECT sum(p.amount) AS total,
+                    jsonb_agg(jsonb_build_object(
+                        'id', p.id, 'amount', CAST(p.amount AS text), 'payment_date', p.payment_date,
+                        'method', p.method, 'reference', p.reference, 'notes', p.notes,
+                        'recorded_by', u.name
+                    ) ORDER BY p.payment_date DESC, p.recorded_at DESC, p.id) AS entries
+                FROM payment_entries p JOIN users u ON u.id = p.recorded_by
+                WHERE p.organization_id = i.organization_id AND p.invoice_id = i.id
+            ) payments
+            WHERE i.organization_id = :org AND i.id = :id
         """),
             {"org": tenant.organization_id, "id": invoice_id},
         )
@@ -164,7 +321,7 @@ def get_invoice(invoice_id: UUID, tenant: ActiveTenant, db: Connection) -> dict:
     )
     if row is None:
         raise HTTPException(404, "Invoice not found.")
-    return serialize(row, "total")
+    return dict(row)
 
 
 @router.get("/{invoice_id}")

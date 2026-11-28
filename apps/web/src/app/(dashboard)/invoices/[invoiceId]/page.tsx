@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { InvoiceActions } from "@/components/invoice-actions";
 import { InvoiceDenied } from "@/components/invoice-denied";
-import { authenticatedGet } from "@/lib/current-account";
+import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { quantity } from "@/lib/inventory";
 import {
   invoiceNumber,
@@ -17,12 +18,18 @@ export default async function Invoice({
   const { invoiceId } = await params;
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(invoiceId))
     notFound();
-  const response = await authenticatedGet("/invoices/" + invoiceId);
+  const [response, { role }] = await Promise.all([
+    authenticatedGet("/invoices/" + invoiceId),
+    currentAccount(),
+  ]);
   if (response.status === 403) return <InvoiceDenied />;
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error("Unable to load the invoice.");
   const invoice: InvoiceDetail = await response.json();
   const { currency, snapshot } = invoice;
+  const canVoid =
+    invoice.payment_status === "unpaid" &&
+    (role === "owner" || role === "manager");
 
   return (
     <section className="space-y-5">
@@ -61,6 +68,25 @@ export default async function Invoice({
           {salesNumber(snapshot.order_number)}
         </Link>
       </p>
+      {invoice.voided_at && (
+        <p className="text-sm">
+          Voided on{" "}
+          <time dateTime={invoice.voided_at}>
+            {purchaseDate.format(new Date(invoice.voided_at))} UTC
+          </time>
+          {invoice.replacement_invoice_id && (
+            <>
+              {" · "}
+              <Link
+                href={`/invoices/${invoice.replacement_invoice_id}`}
+                className="text-primary underline"
+              >
+                View replacement invoice
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {(
           [
@@ -131,6 +157,58 @@ export default async function Invoice({
             </tfoot>
           </table>
         </div>
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Payment history</h2>
+        <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          <div>
+            <dt className="text-muted-foreground">Paid</dt>
+            <dd className="font-medium">
+              {purchaseAmount(invoice.paid_amount, currency)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Outstanding</dt>
+            <dd className="font-medium">
+              {purchaseAmount(invoice.outstanding_amount, currency)}
+            </dd>
+          </div>
+        </dl>
+        {invoice.payments.length ? (
+          <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+            {invoice.payments.map((payment) => (
+              <li
+                key={payment.id}
+                className="space-y-1 py-3 text-sm wrap-break-word"
+              >
+                <p className="font-medium">
+                  {purchaseAmount(payment.amount, currency)} · {payment.method}
+                </p>
+                <p>Reference {payment.reference}</p>
+                <p className="text-muted-foreground">
+                  <time dateTime={payment.payment_date}>
+                    {payment.payment_date}
+                  </time>
+                  {" · Recorded by "}
+                  {payment.recorded_by}
+                </p>
+                {payment.notes && (
+                  <p className="whitespace-pre-line">{payment.notes}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground">No payments recorded.</p>
+        )}
+        {!invoice.voided_at && (
+          <InvoiceActions
+            id={invoice.id}
+            currency={currency}
+            outstanding={invoice.outstanding_amount}
+            canVoid={canVoid}
+          />
+        )}
       </section>
     </section>
   );
