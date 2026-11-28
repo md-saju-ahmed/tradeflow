@@ -17,6 +17,7 @@ from app.errors import install_error_handlers
 from app.identity import router as identity_router
 from app.organizations import router as organizations_router
 from app.team import router as team_router
+from app.warehouses import router as warehouses_router
 
 app = FastAPI(title="TradeFlow API")
 install_error_handlers(app)
@@ -26,6 +27,7 @@ app.include_router(team_router)
 app.include_router(catalog_router)
 app.include_router(suppliers_router)
 app.include_router(customers_router)
+app.include_router(warehouses_router)
 
 
 class HealthResponse(BaseModel):
