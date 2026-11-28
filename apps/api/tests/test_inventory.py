@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from decimal import Decimal
 from io import BytesIO
 from uuid import uuid4
@@ -13,9 +14,11 @@ from sqlalchemy.exc import IntegrityError
 from app import (
     adjustments,
     fulfillment,
+    inventory,
     invoices,
     purchases,
     receipts,
+    reports,
     sales,
     transfers,
 )
@@ -102,6 +105,206 @@ def test_inventory_reconciles_and_detects_mismatch(stock) -> None:
         text("DELETE FROM inventory_balances WHERE organization_id = :org"), values
     )
     assert reconcile_inventory(db, values["org"])[0]["balance_on_hand"] is None
+
+
+def test_reports_match_persisted_transactions(stock) -> None:
+    db, values = stock
+    params = {
+        **values,
+        **{
+            key: uuid4()
+            for key in (
+                "customer",
+                "supplier",
+                "sale",
+                "next_sale",
+                "purchase",
+                "line",
+                "receipt",
+            )
+        },
+    }
+    for query in (
+        "INSERT INTO customers (id, organization_id, name) VALUES (:customer, :org, 'Customer')",
+        "INSERT INTO suppliers (id, organization_id, name) VALUES (:supplier, :org, 'Supplier')",
+        """
+        INSERT INTO sales_orders (id, organization_id, customer_id, warehouse_id,
+            created_by, order_number, currency, status, created_at)
+        VALUES (:sale, :org, :customer, :warehouse, :actor, 1, 'USD', 'fulfilled', '2026-01-07T00:00:00Z'),
+               (:next_sale, :org, :customer, :warehouse, :actor, 2, 'EUR', 'fulfilled', '2026-01-08T00:00:00Z')
+        """,
+        """
+        INSERT INTO purchase_orders (id, organization_id, supplier_id, warehouse_id,
+            created_by, order_number, currency, status, created_at)
+        VALUES (:purchase, :org, :supplier, :warehouse, :actor, 1, 'USD', 'partially_received', '2026-01-07T00:00:00Z')
+        """,
+        """
+        INSERT INTO purchase_order_items (id, organization_id, purchase_order_id, product_id, position,
+            ordered_quantity, received_quantity, unit_cost)
+        VALUES (:line, :org, :purchase, :product, 1, 10, 3.5, 4)
+        """,
+        """
+        INSERT INTO purchase_receipts (id, organization_id, purchase_order_id, received_by, created_at)
+        VALUES (:receipt, :org, :purchase, :actor, '2026-01-07T23:59:59Z')
+        """,
+        """
+        INSERT INTO purchase_receipt_items (organization_id, purchase_order_id, receipt_id,
+            purchase_order_item_id, accepted_quantity, unit_cost)
+        VALUES (:org, :purchase, :receipt, :line, 3.5, 4)
+        """,
+        "UPDATE products SET cost_price = 5 WHERE organization_id = :org AND id = :product",
+    ):
+        db.execute(text(query), params)
+    for number, order, voided, issued, currency in (
+        (1, "sale", None, "2026-01-07T00:00:00Z", "USD"),
+        (2, "sale", "2026-01-07T12:00:00Z", "2026-01-07T10:00:00Z", "USD"),
+        (3, "next_sale", None, "2026-01-08T00:00:00Z", "EUR"),
+    ):
+        db.execute(
+            text("""
+                INSERT INTO invoices (id, organization_id, sales_order_id, invoice_number, issued_by,
+                    issued_at, currency, total, voided_at, snapshot)
+                VALUES (:id, :org, :order, :number, :actor, :issued, :currency, 12.5, :voided,
+                    '{"customer": {"name": "Issued customer"}}')
+            """),
+            {
+                **params,
+                "id": uuid4(),
+                "order": params[order],
+                "number": number,
+                "issued": issued,
+                "voided": voided,
+                "currency": currency,
+            },
+        )
+    append(db, values, "receipt", "7", "0")
+    append(db, values, "reservation", "0", "4")
+    owner = Tenant(values["org"], Role.OWNER)
+    manager = Tenant(values["org"], Role.MANAGER)
+    seller = Tenant(values["org"], Role.SALES_STAFF)
+    warehouse = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    response = Response()
+    dates = reports.report_dates(date(2026, 1, 7), date(2026, 1, 7))
+    sold = reports.sales_report(owner, db, response, dates)
+    assert response.headers["Cache-Control"] == "no-store"
+    assert sold["totals"] == [{"currency": "USD", "count": 1, "total": "12.50000000"}]
+    assert sold["trend"] == [
+        {"day": "2026-01-07", "currency": "USD", "total": "12.50000000"}
+    ]
+    assert sold["items"][0]["contact"] == "Issued customer"
+    all_sales = reports.sales_report(owner, db, response, reports.report_dates())
+    assert [item["currency"] for item in all_sales["totals"]] == ["EUR", "USD"]
+    assert [item["number"] for item in all_sales["items"]] == [3, 1]
+    purchased = reports.purchases_report(manager, db, response, dates)
+    assert purchased["totals"] == [
+        {"currency": "USD", "count": 1, "total": "14.00000000"}
+    ]
+    assert purchased["items"][0]["source_id"] == str(params["purchase"])
+    earlier = reports.report_dates(end=date(2026, 1, 6))
+    assert reports.purchases_report(owner, db, response, earlier)["items"] == []
+    with pytest.raises(HTTPException, match="start date"):
+        reports.report_dates(date(2026, 1, 8), date(2026, 1, 7))
+    valuation = reports.valuation_report(owner, db, response, warehouse="TEST")
+    assert valuation["total"] == valuation["items"][0]["value"] == "35.00000000"
+    assert (
+        reports.valuation_report(owner, db, response, category="missing")["items"] == []
+    )
+
+    result = reports.dashboard(owner, db, response, dates)
+    assert result["sales"] == [{"currency": "USD", "total": "12.50000000"}]
+    assert result["purchases"] == [{"currency": "USD", "total": "14.00000000"}]
+    assert result["valuation"]["total"] == "35.00000000"
+    assert result["sales_orders"] == {"count": 1, "pending": 0}
+    assert result["purchase_orders"] == {"count": 1, "pending": 1}
+    assert "recent_activity" in result
+    assert "recent_activity" not in reports.dashboard(manager, db, response, dates)
+    assert set(reports.dashboard(seller, db, response, dates)) == {"sales_orders"}
+    assert set(reports.dashboard(warehouse, db, response, dates)) == {
+        "sales_orders",
+        "purchase_orders",
+        "low_stock_products",
+    }
+    for endpoint, tenant, args in (
+        (reports.sales_report, seller, (dates,)),
+        (reports.purchases_report, warehouse, (dates,)),
+        (reports.valuation_report, warehouse, ()),
+    ):
+        with pytest.raises(HTTPException) as denied:
+            endpoint(tenant, db, response, *args)
+        assert denied.value.status_code == 403
+    other = Tenant(uuid4(), Role.OWNER)
+    assert reports.sales_report(other, db, response, dates)["items"] == []
+    assert reports.purchases_report(other, db, response, dates)["items"] == []
+
+
+def test_warehouse_thresholds_use_available_stock(stock) -> None:
+    db, values = stock
+    owner = Tenant(values["org"], Role.OWNER)
+    manager = Tenant(values["org"], Role.MANAGER)
+    viewer = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    seller = Tenant(values["org"], Role.SALES_STAFF)
+    actor = {"id": values["actor"]}
+    warehouse, product = values["warehouse"], values["product"]
+    response = Response()
+    append(db, values, "receipt", "8", "0")
+    append(db, values, "reservation", "0", "5")
+    second = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO warehouses (id, organization_id, name, code) VALUES (:id, :org, 'No balance', 'EMPTY')"
+        ),
+        {**values, "id": second},
+    )
+    for amount, target, tenant in (("3", warehouse, owner), ("1", second, manager)):
+        reports.set_stock_threshold(
+            target, product, reports.ThresholdInput(threshold=amount), tenant, actor, db
+        )
+    assert [
+        row["warehouse_id"]
+        for row in reports.low_stock_report(viewer, db, response)["items"]
+    ] == [second]
+    assert (
+        len(reports.low_stock_report(manager, db, response, configured=True)["items"])
+        == 2
+    )
+    threshold = reports.ThresholdInput(threshold="3.0001")
+    for _ in range(2):
+        reports.set_stock_threshold(warehouse, product, threshold, manager, actor, db)
+    first = reports.low_stock_report(
+        viewer, db, response, warehouse="TEST", product="TEST"
+    )["items"][0]
+    assert (first["available"], first["threshold"]) == ("3.0000", "3.0001")
+    assert (
+        reports.dashboard(viewer, db, response, reports.report_dates())[
+            "low_stock_products"
+        ]
+        == 1
+    )
+    assert inventory.balances(viewer, db)["items"][0]["low_stock"] is True
+    assert inventory.balances(seller, db)["items"][0]["low_stock"] is None
+    with pytest.raises(HTTPException) as denied_write:
+        reports.set_stock_threshold(warehouse, product, threshold, viewer, actor, db)
+    assert denied_write.value.status_code == 403
+    with pytest.raises(HTTPException) as denied_report:
+        reports.low_stock_report(seller, db, response)
+    assert denied_report.value.status_code == 403
+    with pytest.raises(HTTPException) as denied_configured:
+        reports.low_stock_report(viewer, db, response, configured=True)
+    assert denied_configured.value.status_code == 403
+    other = Tenant(uuid4(), Role.OWNER)
+    with pytest.raises(HTTPException) as missing:
+        reports.set_stock_threshold(warehouse, product, threshold, other, actor, db)
+    assert missing.value.status_code == 404
+    assert reports.low_stock_report(other, db, response)["items"] == []
+    assert (
+        db.execute(
+            text(
+                "SELECT count(*) FROM audit_logs WHERE organization_id = :org AND action = 'stock_threshold.set'"
+            ),
+            values,
+        ).scalar_one()
+        == 3
+    )
 
 
 def test_inventory_is_append_only_and_rejects_overselling(stock) -> None:

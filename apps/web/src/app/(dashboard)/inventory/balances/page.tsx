@@ -59,6 +59,11 @@ export default async function InventoryBalances({
                       {item.product}
                     </Link>
                     <div className="text-muted-foreground">{item.sku}</div>
+                    {item.low_stock && (
+                      <span className="inline-block rounded bg-muted px-2 py-1 text-xs">
+                        Low stock
+                      </span>
+                    )}
                   </th>
                   <td className="px-4 py-3">
                     <Link

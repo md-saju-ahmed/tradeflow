@@ -1,0 +1,372 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CatalogDenied } from "@/components/catalog-denied";
+import { InventoryPagination } from "@/components/inventory-filters";
+import {
+  reportButton,
+  ReportDateFields,
+  reportField,
+  ReportTable,
+} from "@/components/report-view";
+import { StockThresholdForm } from "@/components/stock-threshold-form";
+import { authenticatedGet, currentAccount } from "@/lib/current-account";
+import { quantity } from "@/lib/inventory";
+import { purchaseAmount, purchaseDate, purchaseNumber } from "@/lib/purchases";
+import {
+  reportDateFilters,
+  reportDateQuery,
+  reportNames,
+  reportRangeLabel,
+  type CurrencyTotal,
+  type ReportKind,
+} from "@/lib/reports";
+import { stockOptions } from "@/lib/stock-options";
+import { invoiceNumber } from "@/lib/invoices";
+
+type FinancialReport = {
+  totals: (CurrencyTotal & { count: number })[];
+  trend: (CurrencyTotal & { day: string })[];
+  trend_limited: boolean;
+  items: (CurrencyTotal & {
+    id: string;
+    source_id: string;
+    number: number;
+    contact: string;
+    occurred_at: string;
+  })[];
+};
+
+function FinancialResults({
+  data,
+  sales,
+}: {
+  data: FinancialReport;
+  sales: boolean;
+}) {
+  return (
+    <>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {data.totals.map(({ currency, total, count }) => (
+          <div key={currency} className="rounded-lg border bg-card p-4">
+            <dt className="text-sm text-muted-foreground">
+              {count}{" "}
+              {sales
+                ? count === 1
+                  ? "issued invoice"
+                  : "issued invoices"
+                : count === 1
+                  ? "accepted receipt"
+                  : "accepted receipts"}
+            </dt>
+            <dd className="text-xl font-semibold tabular-nums wrap-break-word">
+              {purchaseAmount(total, currency)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {data.trend.length > 0 && (
+        <section className="space-y-3 rounded-lg border bg-card p-4">
+          <h2 className="font-semibold">
+            Daily {sales ? "sales" : "purchases"}
+          </h2>
+          {data.trend_limited && (
+            <p className="text-sm text-muted-foreground">
+              Latest 31 days with activity.
+            </p>
+          )}
+          {data.totals.map(({ currency }) => {
+            const entries = data.trend.filter(
+              (item) => item.currency === currency,
+            );
+            const maximum = Math.max(
+              0,
+              ...entries.map((item) => Number(item.total)),
+            );
+            return (
+              entries.length > 0 && (
+                <ul key={currency} className="space-y-2">
+                  {entries.map((item) => (
+                    <li
+                      key={item.day}
+                      className="grid grid-cols-[auto_1fr] items-center gap-x-3 text-sm sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
+                    >
+                      <time
+                        dateTime={item.day}
+                        className="text-muted-foreground"
+                      >
+                        {item.day}
+                      </time>
+                      <div aria-hidden="true" className="h-2 rounded bg-muted">
+                        <div
+                          className="h-full rounded bg-primary"
+                          style={{
+                            width: maximum
+                              ? `${(Number(item.total) / maximum) * 100}%`
+                              : "0%",
+                          }}
+                        />
+                      </div>
+                      <span className="col-span-2 justify-self-end text-right tabular-nums sm:col-span-1">
+                        {purchaseAmount(item.total, currency)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            );
+          })}
+        </section>
+      )}
+      <ReportTable
+        label={sales ? "Recorded sales" : "Accepted purchase receipts"}
+        columns={[
+          sales ? "Invoice" : "Purchase order",
+          sales ? "Customer" : "Supplier",
+          sales ? "Issued (UTC)" : "Received (UTC)",
+          "Total",
+        ]}
+        empty={
+          sales
+            ? "No invoices were issued in this range."
+            : "No receipts were recorded in this range."
+        }
+        rows={data.items.map((item) => ({
+          id: item.id,
+          cells: [
+            <Link
+              key="document"
+              href={`/${sales ? "invoices" : "purchase-orders"}/${item.source_id}`}
+              className="text-primary underline"
+            >
+              {sales ? invoiceNumber(item.number) : purchaseNumber(item.number)}
+            </Link>,
+            item.contact,
+            <time key="date" dateTime={item.occurred_at}>
+              {purchaseDate.format(new Date(item.occurred_at))}
+            </time>,
+            purchaseAmount(item.total, item.currency),
+          ],
+        }))}
+      />
+    </>
+  );
+}
+
+type ValuationReport = {
+  currency: string;
+  total: string;
+  items: {
+    warehouse_id: string;
+    warehouse: string;
+    warehouse_code: string;
+    category_id: string | null;
+    category: string | null;
+    value: string;
+  }[];
+};
+
+function ValuationResults({ data }: { data: ValuationReport }) {
+  return (
+    <>
+      <div className="space-y-1 rounded-lg border bg-card p-4">
+        <h2 className="text-sm text-muted-foreground">Estimated stock value</h2>
+        <p className="text-xl font-semibold tabular-nums">
+          {purchaseAmount(data.total, data.currency)}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          On-hand quantity × current product cost
+        </p>
+      </div>
+      <ReportTable
+        label="Estimated value by warehouse and category"
+        columns={["Warehouse", "Category", "Estimated value"]}
+        empty="No on-hand stock matches these filters."
+        rows={data.items.map((item) => ({
+          id: item.warehouse_id + item.category_id,
+          cells: [
+            <Link
+              key="warehouse"
+              href={`/warehouses/${item.warehouse_id}`}
+              className="text-primary underline"
+            >
+              {item.warehouse} ({item.warehouse_code})
+            </Link>,
+            item.category ?? "Uncategorized",
+            purchaseAmount(item.value, data.currency),
+          ],
+        }))}
+      />
+    </>
+  );
+}
+
+type ThresholdRow = {
+  warehouse_id: string;
+  warehouse: string;
+  warehouse_code: string;
+  product_id: string;
+  product: string;
+  sku: string;
+  unit: string;
+  available: string;
+  threshold: string;
+  low_stock: boolean;
+};
+
+type ReportData = (
+  FinancialReport | ValuationReport | { items: ThresholdRow[] }
+) & { has_more: boolean };
+
+export default async function Report({
+  params,
+  searchParams,
+}: PageProps<"/reports/[report]">) {
+  const { report } = await params;
+  if (!Object.hasOwn(reportNames, report)) notFound();
+  const kind = report as ReportKind;
+  const search = await searchParams;
+  const financial = kind === "sales" || kind === "purchases";
+  const lowStock = kind === "low-stock";
+  const filters = financial ? reportDateFilters(search) : new URLSearchParams();
+  const start = filters.get("start");
+  const end = filters.get("end");
+  const invalidRange = start && end && start > end;
+  const fields = lowStock
+    ? ["warehouse", "product"]
+    : ["warehouse", "category"];
+  if (!financial) {
+    for (const field of fields) {
+      const value = search[field];
+      if (typeof value === "string" && value.trim())
+        filters.set(field, value.trim().slice(0, 120));
+    }
+    if (lowStock && search.configured === "true")
+      filters.set("configured", "true");
+  }
+  const requested = typeof search.page === "string" ? Number(search.page) : 1;
+  const page =
+    Number.isSafeInteger(requested) && requested > 0 && requested <= 1_000_000
+      ? requested
+      : 1;
+  const path = `/reports/${kind}`;
+  const query = new URLSearchParams(filters);
+  query.set("offset", String((page - 1) * 25));
+  const { role } = await currentAccount();
+  const manage = role === "owner" || role === "manager";
+  if (!manage && !(role === "warehouse_staff" && lowStock))
+    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+  const [response, options] = await Promise.all([
+    financial && invalidRange ? null : authenticatedGet(`${path}?${query}`),
+    lowStock && manage ? stockOptions() : null,
+  ]);
+  if (response?.status === 403)
+    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+  if (response && !response.ok) throw new Error("Unable to load the report.");
+  const data: ReportData | null = response ? await response.json() : null;
+
+  return (
+    <section className="space-y-5">
+      <Link
+        href={manage ? "/reports" : "/dashboard"}
+        className="text-sm text-primary underline"
+      >
+        {manage ? "Back to reports" : "Back to dashboard"}
+      </Link>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <h1 className="text-3xl font-semibold">{reportNames[kind]}</h1>
+        {lowStock && manage && (
+          <Link href="/purchase-orders/new" className={reportButton}>
+            New purchase order
+          </Link>
+        )}
+      </header>
+      <form action={path} className="flex flex-wrap items-end gap-3">
+        {financial ? (
+          <ReportDateFields filters={filters} />
+        ) : (
+          fields.map((field) => (
+            <label key={field} className="grid gap-1 text-sm capitalize">
+              {field}
+              <input
+                name={field}
+                maxLength={120}
+                defaultValue={filters.get(field) ?? ""}
+                className={reportField}
+              />
+            </label>
+          ))
+        )}
+        {lowStock && manage && (
+          <label className="grid gap-1 text-sm">
+            Show
+            <select
+              name="configured"
+              defaultValue={filters.get("configured") ?? ""}
+              className={reportField}
+            >
+              <option value="">Below threshold</option>
+              <option value="true">All configured thresholds</option>
+            </select>
+          </label>
+        )}
+        <button className={reportButton} type="submit">
+          Apply filters
+        </button>
+      </form>
+      {financial && (
+        <p className="text-sm text-muted-foreground">
+          {reportRangeLabel(filters)}
+        </p>
+      )}
+      {financial && invalidRange && (
+        <p role="alert" className="text-sm text-destructive">
+          The start date must be on or before the end date.
+        </p>
+      )}
+      {data && (
+        <>
+          {"totals" in data ? (
+            <FinancialResults data={data} sales={kind === "sales"} />
+          ) : "currency" in data ? (
+            <ValuationResults data={data} />
+          ) : (
+            <ReportTable
+              label="Stock thresholds"
+              columns={[
+                "Product",
+                "Warehouse",
+                "Available",
+                "Threshold",
+                "Status",
+              ]}
+              empty="No products match this threshold view."
+              rows={data.items.map((item) => ({
+                id: item.product_id + item.warehouse_id,
+                cells: [
+                  <Link
+                    key="product"
+                    href={`/products/${item.product_id}`}
+                    className="text-primary underline"
+                  >
+                    {item.product} ({item.sku})
+                  </Link>,
+                  `${item.warehouse} (${item.warehouse_code})`,
+                  `${quantity(item.available)} ${item.unit}`,
+                  `${quantity(item.threshold)} ${item.unit}`,
+                  item.low_stock ? "Low stock" : "At or above threshold",
+                ],
+              }))}
+            />
+          )}
+          <InventoryPagination
+            path={path}
+            filters={financial ? reportDateQuery(filters) : filters}
+            page={page}
+            hasMore={data.has_more}
+          />
+        </>
+      )}
+      {options && <StockThresholdForm {...options} />}
+    </section>
+  );
+}

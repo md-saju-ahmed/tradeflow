@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import Connection, text
 
-from app.access import ActiveTenant
+from app.access import ActiveTenant, Permission, permits
 from app.identity import Database
 
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
@@ -62,12 +62,19 @@ def balances(
     return page(
         db,
         f"""
-            SELECT {ITEM}, i.on_hand_quantity, i.reserved_quantity, i.available_quantity
-            FROM inventory_balances i {SCOPE}
+            SELECT {ITEM}, i.on_hand_quantity, i.reserved_quantity, i.available_quantity,
+                CASE WHEN :can_view_low_stock THEN coalesce(i.available_quantity < t.threshold, false) END AS low_stock
+            FROM inventory_balances i
+            LEFT JOIN stock_thresholds t ON t.organization_id = i.organization_id
+                AND t.warehouse_id = i.warehouse_id AND t.product_id = i.product_id
+            {SCOPE}
             ORDER BY lower(w.name), w.id, lower(p.name), p.id LIMIT :limit OFFSET :offset
         """,
         {
             "org": tenant.organization_id,
+            "can_view_low_stock": permits(
+                tenant.role, Permission.VIEW_LOW_STOCK_REPORT
+            ),
             "warehouse": warehouse_id,
             "product": product_id,
             "warehouse_text": warehouse.strip(),
