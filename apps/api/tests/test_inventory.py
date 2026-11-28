@@ -1,7 +1,8 @@
+import csv
 import os
 from datetime import date
 from decimal import Decimal
-from io import BytesIO
+from io import BytesIO, StringIO
 from uuid import uuid4
 
 import pytest
@@ -18,6 +19,7 @@ from app import (
     invoices,
     purchases,
     receipts,
+    report_exports,
     reports,
     sales,
     transfers,
@@ -200,12 +202,28 @@ def test_reports_match_persisted_transactions(stock) -> None:
         {"currency": "USD", "count": 1, "total": "14.00000000"}
     ]
     assert purchased["items"][0]["source_id"] == str(params["purchase"])
+    for kind, expected in (("sales", "12.50000000"), ("purchases", "14.00000000")):
+        exported = report_exports.generate_csv(
+            db, owner.organization_id, report_exports.ExportInput(kind=kind, **dates)
+        )
+        entries = list(csv.DictReader(StringIO(exported.decode("utf-8"))))
+        assert len(entries) == 1
+        assert entries[0]["Total"] == expected
     earlier = reports.report_dates(end=date(2026, 1, 6))
     assert reports.purchases_report(owner, db, response, earlier)["items"] == []
     with pytest.raises(HTTPException, match="start date"):
         reports.report_dates(date(2026, 1, 8), date(2026, 1, 7))
     valuation = reports.valuation_report(owner, db, response, warehouse="TEST")
     assert valuation["total"] == valuation["items"][0]["value"] == "35.00000000"
+    exported = report_exports.generate_csv(
+        db,
+        owner.organization_id,
+        report_exports.ExportInput(kind="inventory-valuation", warehouse="TEST"),
+    )
+    assert (
+        next(csv.DictReader(StringIO(exported.decode("utf-8"))))["Estimated value"]
+        == "35.00000000"
+    )
     assert (
         reports.valuation_report(owner, db, response, category="missing")["items"] == []
     )
@@ -305,6 +323,150 @@ def test_warehouse_thresholds_use_available_stock(stock) -> None:
         ).scalar_one()
         == 3
     )
+
+
+def test_private_report_export_lifecycle_and_expiry(stock, monkeypatch) -> None:
+    db, values = stock
+    owner = Tenant(values["org"], Role.OWNER)
+    warehouse = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    actor = {"id": values["actor"]}
+    data = report_exports.ExportInput(kind="low-stock", warehouse=" test ")
+    response = Response()
+    db.execute(
+        text("""
+            INSERT INTO memberships (id, organization_id, user_id, role)
+            VALUES (:id, :org, :actor, 'warehouse_staff')
+        """),
+        {**values, "id": uuid4()},
+    )
+    db.execute(
+        text(
+            "UPDATE products SET name = ' =1+1', sku = 'TEST,SKU' WHERE id = :product"
+        ),
+        values,
+    )
+    reports.set_stock_threshold(
+        values["warehouse"],
+        values["product"],
+        reports.ThresholdInput(threshold="1"),
+        owner,
+        actor,
+        db,
+    )
+    with pytest.raises(HTTPException) as denied:
+        report_exports.request_export(
+            report_exports.ExportInput(kind="sales"),
+            warehouse,
+            actor,
+            db,
+            uuid4(),
+            response,
+        )
+    assert denied.value.status_code == 403
+    with pytest.raises(ValidationError):
+        report_exports.ExportInput(kind="sales", warehouse="TEST")
+    key = uuid4()
+    requested = report_exports.request_export(data, warehouse, actor, db, key, response)
+    export_id = requested["id"]
+    assert requested["status"] == "processing"
+    assert (
+        report_exports.request_export(data, warehouse, actor, db, key, response)
+        == requested
+    )
+    with pytest.raises(HTTPException) as early:
+        report_exports.download_export(export_id, warehouse, actor, db)
+    assert early.value.status_code == 409
+    report_exports.process_export(db)
+    report_exports.process_export(db)
+    latest = report_exports.latest_export(data, warehouse, actor, db, response)[
+        "export"
+    ]
+    assert latest["id"] == export_id and latest["status"] == "ready"
+    download = report_exports.download_export(export_id, warehouse, actor, db)
+    assert (
+        download.headers["Content-Disposition"]
+        == 'attachment; filename="low-stock.csv"'
+    )
+    assert download.headers["Cache-Control"] == "no-store"
+    row = next(csv.DictReader(StringIO(download.body.decode("utf-8"))))
+    assert row["Product"] == "' =1+1"
+    assert row["SKU"] == "TEST,SKU"
+    assert (row["Available"], row["Threshold"]) == ("0", "1.0000")
+    for tenant, user in (
+        (Tenant(uuid4(), Role.OWNER), actor),
+        (owner, {"id": uuid4()}),
+    ):
+        with pytest.raises(HTTPException) as hidden:
+            report_exports.download_export(export_id, tenant, user, db)
+        assert hidden.value.status_code == 404
+
+    blocked = report_exports.request_export(
+        data, warehouse, actor, db, uuid4(), response
+    )["id"]
+    db.execute(
+        text(
+            "UPDATE memberships SET role = 'sales_staff' WHERE organization_id = :org"
+        ),
+        values,
+    )
+    report_exports.process_export(db)
+    with pytest.raises(HTTPException) as revoked:
+        report_exports.download_export(
+            export_id, Tenant(values["org"], Role.SALES_STAFF), actor, db
+        )
+    assert revoked.value.status_code == 403
+    assert (
+        report_exports.get_export(blocked, owner, actor, db, response)["status"]
+        == "failed"
+    )
+    db.execute(
+        text(
+            "UPDATE memberships SET role = 'warehouse_staff' WHERE organization_id = :org"
+        ),
+        values,
+    )
+    limited = report_exports.request_export(
+        data, warehouse, actor, db, uuid4(), response
+    )["id"]
+    monkeypatch.setattr(report_exports, "MAX_ROWS", 0)
+    report_exports.process_export(db)
+    assert (
+        "exceeds"
+        in report_exports.get_export(limited, warehouse, actor, db, response)["error"]
+    )
+    db.execute(
+        text("UPDATE report_exports SET expires_at = now() WHERE id = :id"),
+        {"id": export_id},
+    )
+    db.execute(
+        text(
+            "UPDATE idempotency_records SET expires_at = now() WHERE request_key = :key"
+        ),
+        {"key": key},
+    )
+    with pytest.raises(HTTPException) as expired:
+        report_exports.download_export(export_id, warehouse, actor, db)
+    assert expired.value.status_code == 410
+    report_exports.delete_expired(db)
+    assert (
+        db.execute(
+            text("SELECT count(*) FROM report_exports WHERE organization_id = :org"),
+            values,
+        ).scalar_one()
+        == 2
+    )
+    assert (
+        db.execute(
+            text(
+                "SELECT count(*) FROM idempotency_records WHERE organization_id = :org"
+            ),
+            values,
+        ).scalar_one()
+        == 2
+    )
+    with pytest.raises(HTTPException) as removed:
+        report_exports.get_export(export_id, warehouse, actor, db, response)
+    assert removed.value.status_code == 404
 
 
 def test_inventory_is_append_only_and_rejects_overselling(stock) -> None:
