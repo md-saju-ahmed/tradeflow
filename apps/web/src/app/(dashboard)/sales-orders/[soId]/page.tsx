@@ -19,6 +19,10 @@ export default async function SalesOrder({
   if (!response.ok) throw new Error("Unable to load sales order.");
   const order: SaleDetail = await response.json();
   const currency = order.currency;
+  const canIssueInvoice =
+    role !== "warehouse_staff" &&
+    (order.status === "fulfilled" || order.status === "cancelled") &&
+    order.lines.some((line) => Number(line.fulfilled_quantity) > 0);
   return (
     <section className="space-y-5">
       <Link href="/sales-orders" className="text-sm text-primary underline">
@@ -34,6 +38,18 @@ export default async function SalesOrder({
           </span>
         </div>
         <div className="flex flex-wrap items-start gap-3">
+          {order.active_invoice_id ? (
+            <Link
+              href={`/invoices/${order.active_invoice_id}`}
+              className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+            >
+              View invoice
+            </Link>
+          ) : (
+            canIssueInvoice && (
+              <SalesAction id={order.id} action="issue-invoice" />
+            )
+          )}
           {order.status === "draft" && role !== "warehouse_staff" && (
             <SalesAction id={order.id} action="confirm" />
           )}

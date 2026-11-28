@@ -3,6 +3,10 @@ FROM python:3.13-slim-bookworm
 WORKDIR /app
 ENV UV_PYTHON_DOWNLOADS=never PATH="/app/.venv/bin:$PATH"
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-noto-core \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=uv /uv /bin/uv
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev

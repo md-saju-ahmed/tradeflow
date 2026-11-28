@@ -1,0 +1,137 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { InvoiceDenied } from "@/components/invoice-denied";
+import { authenticatedGet } from "@/lib/current-account";
+import { quantity } from "@/lib/inventory";
+import {
+  invoiceNumber,
+  invoiceStatus,
+  type InvoiceDetail,
+} from "@/lib/invoices";
+import { purchaseAmount, purchaseDate } from "@/lib/purchases";
+import { salesNumber } from "@/lib/sales";
+
+export default async function Invoice({
+  params,
+}: PageProps<"/invoices/[invoiceId]">) {
+  const { invoiceId } = await params;
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(invoiceId))
+    notFound();
+  const response = await authenticatedGet("/invoices/" + invoiceId);
+  if (response.status === 403) return <InvoiceDenied />;
+  if (response.status === 404) notFound();
+  if (!response.ok) throw new Error("Unable to load the invoice.");
+  const invoice: InvoiceDetail = await response.json();
+  const { currency, snapshot } = invoice;
+
+  return (
+    <section className="space-y-5">
+      <Link href="/invoices" className="text-sm text-primary underline">
+        Back to invoices
+      </Link>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-semibold">
+            {invoiceNumber(invoice.invoice_number)}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Issued{" "}
+            <time dateTime={invoice.issued_at}>
+              {purchaseDate.format(new Date(invoice.issued_at))} UTC
+            </time>
+          </p>
+          <span className="inline-block rounded bg-muted px-2 py-1 text-sm font-medium">
+            {invoiceStatus(invoice)}
+          </span>
+        </div>
+        <a
+          href={`/api/v1/invoices/${invoice.id}/pdf`}
+          download
+          className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+        >
+          Download PDF
+        </a>
+      </header>
+      <p className="text-sm">
+        Sales order{" "}
+        <Link
+          href={`/sales-orders/${invoice.sales_order_id}`}
+          className="text-primary underline"
+        >
+          {salesNumber(snapshot.order_number)}
+        </Link>
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {(
+          [
+            ["From", snapshot.organization],
+            ["Bill to", snapshot.customer],
+          ] as const
+        ).map(([label, party]) => (
+          <section
+            key={label}
+            className="space-y-1 rounded-lg border bg-card p-4 wrap-break-word"
+          >
+            <h2 className="text-sm text-muted-foreground">{label}</h2>
+            <p className="font-medium">{party.name}</p>
+            {party.contact_person && (
+              <p className="text-sm">{party.contact_person}</p>
+            )}
+            {party.address && (
+              <p className="text-sm whitespace-pre-line">{party.address}</p>
+            )}
+            {party.email && <p className="text-sm">{party.email}</p>}
+            {party.phone && <p className="text-sm">{party.phone}</p>}
+          </section>
+        ))}
+      </div>
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Invoice lines</h2>
+        <div className="overflow-x-auto rounded-lg border bg-card">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted">
+              <tr>
+                {["Product", "Quantity", "Unit price", "Line total"].map(
+                  (label) => (
+                    <th key={label} scope="col" className="px-4 py-3">
+                      {label}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {snapshot.lines.map((line) => (
+                <tr key={line.id}>
+                  <th scope="row" className="px-4 py-3 font-medium">
+                    {line.product}
+                    <div className="text-muted-foreground">{line.sku}</div>
+                  </th>
+                  <td className="px-4 py-3 tabular-nums">
+                    {quantity(line.quantity)}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                    {purchaseAmount(line.unit_price, currency)}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                    {purchaseAmount(line.line_total, currency)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="border-t bg-muted font-semibold">
+              <tr>
+                <th scope="row" colSpan={3} className="px-4 py-3">
+                  Total
+                </th>
+                <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                  {purchaseAmount(invoice.total, currency)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </section>
+  );
+}

@@ -380,8 +380,21 @@ def sale_detail(order_id: UUID, tenant: ActiveTenant, db: Database) -> dict:
         """),
         params,
     ).mappings()
+    invoice_id = None
+    if permits(tenant.role, Permission.MANAGE_INVOICES) and order["status"] in (
+        "fulfilled",
+        "cancelled",
+    ):
+        invoice_id = db.execute(
+            text("""
+                SELECT id FROM invoices
+                WHERE organization_id = :org AND sales_order_id = :order AND voided_at IS NULL
+            """),
+            params,
+        ).scalar_one_or_none()
     return {
         **serialize(order, "customer", "currency", "total"),
+        **({"active_invoice_id": invoice_id} if invoice_id else {}),
         "lines": [
             serialize(
                 line,

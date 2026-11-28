@@ -9,13 +9,18 @@ export function SalesAction({
   action,
 }: {
   id: string;
-  action: "confirm" | "cancel";
+  action: "confirm" | "cancel" | "issue-invoice";
 }) {
   const router = useRouter();
   const key = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  async function confirm() {
+  const label = {
+    confirm: "Confirm order",
+    cancel: "Cancel order",
+    "issue-invoice": "Issue invoice",
+  }[action];
+  async function submit() {
     if (
       action === "cancel" &&
       !window.confirm(
@@ -27,13 +32,24 @@ export function SalesAction({
     setPending(true);
     setError("");
     try {
-      await identityRequest(
-        "/sales-orders/" + id + "/actions/" + action,
-        "POST",
-        undefined,
-        { "Idempotency-Key": key.current },
-      );
-      router.refresh();
+      const headers = { "Idempotency-Key": key.current };
+      if (action === "issue-invoice") {
+        const invoice = await identityRequest(
+          "/invoices",
+          "POST",
+          { sales_order_id: id },
+          headers,
+        );
+        router.push("/invoices/" + invoice.id);
+      } else {
+        await identityRequest(
+          "/sales-orders/" + id + "/actions/" + action,
+          "POST",
+          undefined,
+          headers,
+        );
+        router.refresh();
+      }
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Unable to update the order.",
@@ -46,7 +62,7 @@ export function SalesAction({
     <div className="space-y-2">
       <button
         type="button"
-        onClick={confirm}
+        onClick={submit}
         disabled={pending}
         className={
           action === "cancel"
@@ -54,11 +70,7 @@ export function SalesAction({
             : "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
         }
       >
-        {pending
-          ? "Working…"
-          : action === "confirm"
-            ? "Confirm order"
-            : "Cancel order"}
+        {pending ? "Working…" : label}
       </button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

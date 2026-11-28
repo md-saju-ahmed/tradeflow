@@ -17,6 +17,7 @@ export type Sale = {
   total?: string;
 };
 export type SaleDetail = Sale & {
+  active_invoice_id?: string;
   fulfillments: {
     id: string;
     created_at: string;
