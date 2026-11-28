@@ -1,7 +1,15 @@
+import os
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from pydantic import BaseModel
+from redis import Redis
+from redis.backoff import NoBackoff
+from redis.exceptions import RedisError
+from redis.retry import Retry
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.pool import NullPool
 
 app = FastAPI(title="TradeFlow API")
 
@@ -10,6 +18,60 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
 
 
+class ReadinessResponse(BaseModel):
+    status: Literal["ok", "unavailable"]
+    postgres: Literal["ok", "unavailable"]
+    redis: Literal["ok", "unavailable"]
+
+
+def postgres_is_ready() -> bool:
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        return False
+
+    try:
+        engine = create_engine(
+            database_url,
+            poolclass=NullPool,
+            connect_args={"connect_timeout": 2, "options": "-c statement_timeout=2000"},
+        )
+        with engine.connect() as connection:
+            return connection.scalar(text("SELECT 1")) == 1
+    except SQLAlchemyError:
+        return False
+
+
+def redis_is_ready() -> bool:
+    redis_url = os.getenv("REDIS_URL")
+    if not redis_url:
+        return False
+
+    try:
+        with Redis.from_url(
+            redis_url,
+            socket_connect_timeout=1,
+            socket_timeout=1,
+            retry=Retry(NoBackoff(), 0),
+        ) as client:
+            return bool(client.ping())
+    except (RedisError, ValueError):
+        return False
+
+
 @app.get("/api/v1/health")
 def health() -> HealthResponse:
     return HealthResponse(status="ok")
+
+
+@app.get("/api/v1/health/ready", responses={503: {"model": ReadinessResponse}})
+def readiness(response: Response) -> ReadinessResponse:
+    postgres_ready = postgres_is_ready()
+    redis_ready = redis_is_ready()
+    ready = postgres_ready and redis_ready
+    if not ready:
+        response.status_code = 503
+    return ReadinessResponse(
+        status="ok" if ready else "unavailable",
+        postgres="ok" if postgres_ready else "unavailable",
+        redis="ok" if redis_ready else "unavailable",
+    )
