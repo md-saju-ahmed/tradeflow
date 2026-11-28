@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from app import adjustments, purchases, receipts, transfers
+from app import adjustments, purchases, receipts, sales, transfers
 from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
 
@@ -319,6 +319,48 @@ def test_purchase_transitions_record_actor_without_changing_stock(stock) -> None
         ).scalar_one()
         == 0
     )
+
+
+def test_sales_draft_and_reservation(stock) -> None:
+    db, values = stock
+    customer = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO customers (id, organization_id, name) VALUES (:customer, :org, 'Sales customer')"
+        ),
+        {**values, "customer": customer},
+    )
+    tenant = Tenant(values["org"], Role.SALES_STAFF)
+    actor = {"id": values["actor"]}
+    append(db, values, "receipt", "8", "0")
+    draft = sales.SalesDraft(
+        customer_id=customer,
+        warehouse_id=values["warehouse"],
+        lines=[
+            {"product_id": values["product"], "quantity": "5.25", "unit_price": "1.25"}
+        ],
+    )
+    first = sales.create_sale(draft, tenant, actor, db, uuid4())["id"]
+    second = sales.create_sale(draft, tenant, actor, db, uuid4())["id"]
+    balance = text(
+        "SELECT on_hand_quantity, reserved_quantity, available_quantity FROM inventory_balances WHERE organization_id=:org"
+    )
+    assert db.execute(balance, values).one() == (8, 0, 8)
+    key = uuid4()
+    outcome = sales.confirm_sale(first, tenant, actor, db, key)
+    assert sales.confirm_sale(first, tenant, actor, db, key) == outcome
+    assert db.execute(balance, values).one() == (8, Decimal("5.25"), Decimal("2.75"))
+    with pytest.raises(HTTPException) as conflict, db.begin_nested():
+        sales.confirm_sale(second, tenant, actor, db, uuid4())
+    assert conflict.value.status_code == 409
+    assert sales.sale_detail(second, tenant, db)["status"] == "draft"
+    warehouse_view = sales.sale_detail(
+        first, Tenant(values["org"], Role.WAREHOUSE_STAFF), db
+    )
+    assert "customer" not in warehouse_view and "total" not in warehouse_view
+    assert "unit_price" not in warehouse_view["lines"][0]
+    assert warehouse_view["lines"][0]["reserved_quantity"] == "5.2500"
+    assert reconcile_inventory(db, values["org"]) == []
 
 
 def test_purchase_receipts_update_only_accepted_stock(stock) -> None:

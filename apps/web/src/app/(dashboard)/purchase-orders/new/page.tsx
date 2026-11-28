@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CatalogDenied } from "@/components/catalog-denied";
-import { PurchaseForm } from "@/components/purchase-form";
+import { OrderForm } from "@/components/order-form";
 import { currentAccount } from "@/lib/current-account";
 import { activeEntries, stockOptions } from "@/lib/stock-options";
 
@@ -25,8 +25,9 @@ export default async function NewPurchaseOrder() {
       </Link>
       <h1 className="text-3xl font-semibold">New purchase order</h1>
       {warehouses.length && products.length && suppliers.length ? (
-        <PurchaseForm
-          suppliers={suppliers}
+        <OrderForm
+          kind="purchase"
+          contacts={suppliers}
           warehouses={warehouses}
           products={products}
           currency={currency}

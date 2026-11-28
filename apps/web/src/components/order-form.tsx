@@ -3,19 +3,21 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { purchaseAmount } from "@/lib/purchases";
+import { identityRequest } from "@/lib/identity";
+import { quantity } from "@/lib/inventory";
 
 type Choice = { id: string; label: string };
 type Line = {
   id: number;
   product_id: string;
   quantity: string;
-  unit_cost: string;
+  unit_value: string;
 };
 const blank = (id: number): Line => ({
   id,
   product_id: "",
   quantity: "",
-  unit_cost: "",
+  unit_value: "",
 });
 const field =
   "min-h-11 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-2 focus-visible:outline-primary";
@@ -24,13 +26,15 @@ function scaled(value: string): bigint {
   const [whole, fraction = ""] = value.split(".");
   return BigInt(whole + fraction.padEnd(4, "0"));
 }
-export function PurchaseForm({
-  suppliers,
+export function OrderForm({
+  kind,
+  contacts,
   warehouses,
   products,
   currency,
 }: {
-  suppliers: Choice[];
+  kind: "purchase" | "sale";
+  contacts: Choice[];
   warehouses: Choice[];
   products: Choice[];
   currency: string;
@@ -39,16 +43,21 @@ export function PurchaseForm({
   const [lines, setLines] = useState([blank(0)]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [warehouse, setWarehouse] = useState("");
+  const [availability, setAvailability] = useState<Record<string, string>>({});
+  const sale = kind === "sale";
+  const contactKey = sale ? "customer_id" : "supplier_id";
+  const path = sale ? "/sales-orders" : "/purchase-orders";
   const request = useRef<{ payload: string; key: string } | null>(null);
   const total = lines.reduce(
-    (sum, line) => sum + scaled(line.quantity) * scaled(line.unit_cost),
+    (sum, line) => sum + scaled(line.quantity) * scaled(line.unit_value),
     BigInt(0),
   );
   const full = total.toString().padStart(9, "0");
 
   function update(
     id: number,
-    key: "product_id" | "quantity" | "unit_cost",
+    key: "product_id" | "quantity" | "unit_value",
     value: string,
   ) {
     setLines((current) =>
@@ -58,16 +67,49 @@ export function PurchaseForm({
     );
   }
 
+  async function checkStock(product: string) {
+    const key = warehouse + ":" + product;
+    setAvailability((current) => ({ ...current, [key]: "Checking…" }));
+    try {
+      const params = new URLSearchParams({
+        warehouse_id: warehouse,
+        product_id: product,
+      });
+      const result = await identityRequest(
+        "/sales-orders/availability?" + params,
+        "GET",
+      );
+      setAvailability((current) => ({
+        ...current,
+        [key]: quantity(result.available_quantity) + " available",
+      }));
+    } catch (error) {
+      setAvailability((current) => ({
+        ...current,
+        [key]:
+          error instanceof Error
+            ? error.message
+            : "Unable to check availability.",
+      }));
+    }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const payload = {
-      supplier_id: data.get("supplier_id"),
+      [contactKey]: data.get(contactKey),
       warehouse_id: data.get("warehouse_id"),
-      lines: lines.map(({ product_id, quantity, unit_cost }) => ({
+      ...(sale && {
+        confirm_now:
+          (event.nativeEvent as SubmitEvent).submitter?.getAttribute(
+            "value",
+          ) === "confirm",
+      }),
+      lines: lines.map(({ product_id, quantity, unit_value }) => ({
         product_id,
         quantity,
-        unit_cost,
+        [sale ? "unit_price" : "unit_cost"]: unit_value,
       })),
     };
     if (
@@ -83,7 +125,7 @@ export function PurchaseForm({
     setPending(true);
     setError("");
     try {
-      const response = await fetch("/api/v1/purchase-orders", {
+      const response = await fetch("/api/v1" + path, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -94,7 +136,7 @@ export function PurchaseForm({
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.error?.message ?? "Unable to save the draft.");
-      router.replace("/purchase-orders/" + result.id);
+      router.replace(path + "/" + result.id);
       router.refresh();
     } catch (error) {
       setError(
@@ -111,10 +153,14 @@ export function PurchaseForm({
     >
       <div className="grid gap-4 sm:grid-cols-2">
         {[
-          { key: "supplier_id", label: "Supplier", choices: suppliers },
+          {
+            key: contactKey,
+            label: sale ? "Customer" : "Supplier",
+            choices: contacts,
+          },
           {
             key: "warehouse_id",
-            label: "Receiving warehouse",
+            label: sale ? "Fulfillment warehouse" : "Receiving warehouse",
             choices: warehouses,
           },
         ].map(({ key, label, choices }) => (
@@ -128,6 +174,11 @@ export function PurchaseForm({
               required
               className={field}
               defaultValue=""
+              onChange={
+                key === "warehouse_id"
+                  ? (event) => setWarehouse(event.target.value)
+                  : undefined
+              }
             >
               <option value="">Select {label.toLowerCase()}</option>
               {choices.map((item) => (
@@ -178,17 +229,36 @@ export function PurchaseForm({
                 />
               </label>
               <label className="grid gap-1.5 text-sm">
-                Unit cost
+                {sale ? "Unit price" : "Unit cost"}
                 <input
                   required
                   className={field}
                   inputMode="decimal"
                   pattern="[0-9]{1,10}([.][0-9]{1,4})?"
-                  value={line.unit_cost}
-                  onChange={(e) => update(line.id, "unit_cost", e.target.value)}
+                  value={line.unit_value}
+                  onChange={(e) =>
+                    update(line.id, "unit_value", e.target.value)
+                  }
                 />
               </label>
             </div>
+            {sale && (
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <button
+                  type="button"
+                  disabled={!warehouse || !line.product_id}
+                  className="min-h-11 text-primary underline disabled:opacity-60"
+                  onClick={() => void checkStock(line.product_id)}
+                >
+                  Check availability
+                </button>
+                {availability[warehouse + ":" + line.product_id] && (
+                  <span role="status">
+                    {availability[warehouse + ":" + line.product_id]}
+                  </span>
+                )}
+              </div>
+            )}
             {lines.length > 1 && (
               <button
                 type="button"
@@ -235,6 +305,16 @@ export function PurchaseForm({
       >
         {pending ? "Saving…" : "Save draft"}
       </button>
+      {sale && (
+        <button
+          disabled={pending}
+          type="submit"
+          value="confirm"
+          className="ml-3 min-h-11 rounded-md border border-input px-4 text-sm font-medium text-primary focus-visible:outline-2 disabled:opacity-60"
+        >
+          Confirm order
+        </button>
+      )}
     </form>
   );
 }

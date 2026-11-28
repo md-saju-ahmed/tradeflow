@@ -174,12 +174,16 @@ def deactivate_warehouse(
     has_open_orders = db.execute(
         text("""
             SELECT 1 FROM purchase_orders WHERE organization_id = :org AND warehouse_id = :id
-              AND status NOT IN ('received', 'cancelled') LIMIT 1
+              AND status NOT IN ('received', 'cancelled')
+            UNION ALL
+            SELECT 1 FROM sales_orders WHERE organization_id = :org AND warehouse_id = :id
+              AND status NOT IN ('fulfilled', 'cancelled')
+            LIMIT 1
         """),
         values,
     ).scalar_one_or_none()
     if has_open_orders:
-        raise HTTPException(409, "This warehouse has open purchase orders.")
+        raise HTTPException(409, "This warehouse has open orders.")
     db.execute(
         text(
             "UPDATE warehouses SET status = 'inactive', updated_at = now() WHERE id = :id AND organization_id = :org"

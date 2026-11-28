@@ -9,7 +9,7 @@ type Entry = {
 };
 
 export async function activeEntries(
-  path: "/warehouses" | "/products" | "/suppliers",
+  path: "/warehouses" | "/products" | "/suppliers" | "/customers",
 ): Promise<Entry[]> {
   const entries: Entry[] = [];
   while (true) {
