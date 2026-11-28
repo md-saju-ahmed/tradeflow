@@ -161,7 +161,16 @@ def deactivate_warehouse(
         raise HTTPException(404, "Warehouse not found.")
     if status == "inactive":
         return
-    # Inventory and order phases must check their records under this warehouse lock.
+    has_stock = db.execute(
+        text("""
+            SELECT 1 FROM inventory_balances
+            WHERE organization_id = :org AND warehouse_id = :id AND on_hand_quantity <> 0
+            LIMIT 1
+        """),
+        values,
+    ).scalar_one_or_none()
+    if has_stock:
+        raise HTTPException(409, "This warehouse still has stock.")
     db.execute(
         text(
             "UPDATE warehouses SET status = 'inactive', updated_at = now() WHERE id = :id AND organization_id = :org"

@@ -51,6 +51,23 @@ export default async function ProductDetail({
           </div>
         ))}
       </dl>
+      <nav
+        aria-label="Product inventory"
+        className="flex flex-wrap gap-4 text-sm text-primary"
+      >
+        <Link
+          href={`/inventory/balances?product_id=${product.id}`}
+          className="underline"
+        >
+          Stock balances
+        </Link>
+        <Link
+          href={`/inventory?product_id=${product.id}`}
+          className="underline"
+        >
+          Stock movements
+        </Link>
+      </nav>
     </section>
   );
 }
