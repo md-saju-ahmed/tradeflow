@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { SignOut } from "@/components/sign-out";
 import { currentAccount } from "@/lib/current-account";
+import { roleLabels } from "@/lib/identity";
 
 export default async function DashboardLayout({
   children,
@@ -10,7 +11,7 @@ export default async function DashboardLayout({
   children: ReactNode;
 }) {
   const account = await currentAccount();
-  if (!account.organization_name) redirect("/onboarding");
+  if (!account.organization_id || !account.role) redirect("/onboarding");
   return (
     <div className="mx-auto min-h-screen max-w-7xl md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
       <aside className="border-b bg-card px-6 py-5 md:border-r md:border-b-0">
@@ -19,15 +20,25 @@ export default async function DashboardLayout({
         </Link>
         <nav
           aria-label="Workspace"
-          className="mt-5 flex gap-4 text-sm md:flex-col"
+          className="mt-5 flex flex-wrap gap-4 text-sm md:flex-col"
         >
           <Link href="/dashboard">Overview</Link>
           <Link href="/settings/account">Account settings</Link>
+          {account.role === "owner" && (
+            <Link href="/settings/organization">Organization settings</Link>
+          )}
         </nav>
       </aside>
       <div className="min-w-0">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
-          <p className="font-medium break-words">{account.organization_name}</p>
+          <div className="min-w-0">
+            <p className="font-medium break-words">
+              {account.organization_name}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Your role: {roleLabels[account.role]}
+            </p>
+          </div>
           <SignOut />
         </header>
         <main className="px-6 py-8">{children}</main>

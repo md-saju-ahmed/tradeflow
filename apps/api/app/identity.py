@@ -119,8 +119,9 @@ def principal(request: Request, db: Database) -> RowMapping:
     user = (
         db.execute(
             text("""
-            SELECT u.id, u.name, u.email, s.token_hash, s.active_organization_id,
-                   m.role, o.name AS organization_name
+            SELECT u.id, u.name, u.email, s.token_hash, o.id AS organization_id,
+                   CASE WHEN o.id IS NOT NULL THEN m.role END AS role,
+                   o.name AS organization_name
             FROM sessions s JOIN users u ON u.id = s.user_id
             LEFT JOIN memberships m ON m.organization_id = s.active_organization_id
                 AND m.user_id = u.id AND m.status = 'active'
@@ -216,7 +217,10 @@ def logout(response: Response, db: Database, user: Principal) -> None:
 @router.get("/auth/me")
 def account(response: Response, user: Principal) -> dict:
     response.headers["Cache-Control"] = "no-store"
-    return {key: user[key] for key in ("name", "email", "role", "organization_name")}
+    return {
+        key: user[key]
+        for key in ("name", "email", "role", "organization_id", "organization_name")
+    }
 
 
 class OrganizationInput(BaseModel):
