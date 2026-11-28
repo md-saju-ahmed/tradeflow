@@ -26,6 +26,12 @@ export default async function DashboardLayout({
         >
           <Link href="/dashboard">Overview</Link>
           <Link href="/products">Products</Link>
+          {account.role !== "warehouse_staff" && (
+            <Link href="/customers">Customers</Link>
+          )}
+          {(account.role === "owner" || account.role === "manager") && (
+            <Link href="/suppliers">Suppliers</Link>
+          )}
           <Link href="/settings/account">Account settings</Link>
           {(account.role === "owner" || account.role === "manager") && (
             <Link href="/team">Team</Link>
