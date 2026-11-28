@@ -3,9 +3,13 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
+from app import adjustments
+from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
 
 
@@ -112,3 +116,77 @@ def test_inventory_is_append_only_and_rejects_overselling(stock) -> None:
         == 1
     )
     assert reconcile_inventory(db, values["org"]) == []
+
+
+def test_adjustment_requires_reason_and_nonzero_delta() -> None:
+    target = {"warehouse_id": uuid4(), "product_id": uuid4()}
+    with pytest.raises(ValidationError):
+        adjustments.AdjustmentInput(**target, quantity_delta="1", reason="  ")
+    with pytest.raises(ValidationError):
+        adjustments.AdjustmentInput(**target, quantity_delta="0", reason="Count")
+
+
+def test_adjustment_replays_and_rolls_back_invalid_changes(stock) -> None:
+    db, values = stock
+    target = {"warehouse_id": values["warehouse"], "product_id": values["product"]}
+    tenant = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    actor = {"id": values["actor"]}
+    key = uuid4()
+    data = adjustments.AdjustmentInput(**target, quantity_delta="4.125", reason="Count")
+    accepted = adjustments.create_adjustment(data, tenant, actor, db, key)
+    duplicate = adjustments.AdjustmentInput(
+        **target, quantity_delta="4.1250", reason=" Count "
+    )
+    assert adjustments.create_adjustment(duplicate, tenant, actor, db, key) == accepted
+    different = adjustments.AdjustmentInput(
+        **target, quantity_delta="2", reason="Count"
+    )
+    with pytest.raises(HTTPException) as conflict:
+        adjustments.create_adjustment(different, tenant, actor, db, key)
+    assert conflict.value.status_code == 409
+    invalid = adjustments.AdjustmentInput(**target, quantity_delta="-5", reason="Count")
+    with pytest.raises(HTTPException) as insufficient, db.begin_nested():
+        adjustments.create_adjustment(invalid, tenant, actor, db, uuid4())
+    assert insufficient.value.status_code == 409
+    for table in ("inventory_movements", "audit_logs", "idempotency_records"):
+        assert (
+            db.execute(
+                text(f"SELECT count(*) FROM {table} WHERE organization_id = :org"),
+                values,
+            ).scalar_one()
+            == 1
+        )
+    assert reconcile_inventory(db, values["org"]) == []
+
+
+def test_adjustment_rolls_back_if_audit_write_fails(stock, monkeypatch) -> None:
+    db, values = stock
+    tenant = Tenant(values["org"], Role.OWNER)
+    data = adjustments.AdjustmentInput(
+        warehouse_id=values["warehouse"],
+        product_id=values["product"],
+        quantity_delta="1",
+        reason="Count",
+    )
+
+    def fail_audit(*args, **kwargs):
+        raise RuntimeError("Audit write failed")
+
+    monkeypatch.setattr(adjustments, "record_audit", fail_audit)
+    with pytest.raises(RuntimeError, match="Audit write failed"), db.begin_nested():
+        adjustments.create_adjustment(
+            data, tenant, {"id": values["actor"]}, db, uuid4()
+        )
+    for table in (
+        "inventory_movements",
+        "inventory_balances",
+        "audit_logs",
+        "idempotency_records",
+    ):
+        assert (
+            db.execute(
+                text(f"SELECT count(*) FROM {table} WHERE organization_id = :org"),
+                values,
+            ).scalar_one()
+            == 0
+        )

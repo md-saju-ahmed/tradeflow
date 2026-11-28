@@ -4,7 +4,7 @@ import {
   InventoryPagination,
   inventoryFilters,
 } from "@/components/inventory-filters";
-import { authenticatedGet } from "@/lib/current-account";
+import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import {
   movementLabels,
   quantity,
@@ -22,9 +22,12 @@ export default async function InventoryMovements({
   searchParams,
 }: PageProps<"/inventory">) {
   const { filters, page } = inventoryFilters(await searchParams, true);
-  const response = await authenticatedGet(
-    `/inventory/movements?${filters}&offset=${(page - 1) * 25}`,
-  );
+  const [response, { role }] = await Promise.all([
+    authenticatedGet(
+      `/inventory/movements?${filters}&offset=${(page - 1) * 25}`,
+    ),
+    currentAccount(),
+  ]);
   if (!(response.ok || response.status === 422))
     throw new Error("Unable to load stock movements.");
   const data: InventoryPage<Movement> | null = response.ok
@@ -34,9 +37,21 @@ export default async function InventoryMovements({
     <section className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">Stock movements</h1>
-        <Link href="/inventory/balances" className="text-primary underline">
-          Stock balances
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/inventory/balances" className="text-primary underline">
+            Stock balances
+          </Link>
+          {(role === "owner" ||
+            role === "manager" ||
+            role === "warehouse_staff") && (
+            <Link
+              href="/inventory/adjustments/new"
+              className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+            >
+              New adjustment
+            </Link>
+          )}
+        </div>
       </header>
       <InventoryFilters filters={filters} ledger />
       {!data ? (
