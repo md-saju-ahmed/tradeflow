@@ -1,0 +1,23 @@
+export type Account = {
+  name: string;
+  email: string;
+  role: string | null;
+  organization_name: string | null;
+};
+
+export async function identityRequest(
+  path: string,
+  method: string,
+  body?: Record<string, string>,
+) {
+  const result = await fetch(`/api/v1${path}`, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const payload = result.status === 204 ? null : await result.json();
+  if (!result.ok) {
+    throw new Error(payload?.error?.message ?? "Please try again.");
+  }
+  return payload;
+}

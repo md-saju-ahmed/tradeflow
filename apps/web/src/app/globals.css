@@ -1,3 +1,4 @@
+/* Hallmark: TradeFlow existing design system. Keep auth forms focused and workspace navigation persistent. */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -64,7 +65,7 @@
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --input: #64748b;
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -117,6 +118,14 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+  a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
   * {
     @apply border-border outline-ring/50;
   }
