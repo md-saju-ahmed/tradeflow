@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from app import adjustments, purchases, transfers
+from app import adjustments, purchases, receipts, transfers
 from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
 
@@ -319,3 +319,72 @@ def test_purchase_transitions_record_actor_without_changing_stock(stock) -> None
         ).scalar_one()
         == 0
     )
+
+
+def test_purchase_receipts_update_only_accepted_stock(stock) -> None:
+    db, values = stock
+    supplier = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO suppliers (id, organization_id, name) VALUES (:supplier, :org, 'Receipt supplier')"
+        ),
+        {**values, "supplier": supplier},
+    )
+    manager = Tenant(values["org"], Role.MANAGER)
+    staff = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    actor = {"id": values["actor"]}
+    draft = purchases.PurchaseDraft(
+        supplier_id=supplier,
+        warehouse_id=values["warehouse"],
+        lines=[{"product_id": values["product"], "quantity": "5.75", "unit_cost": "1"}],
+    )
+    order = purchases.create_purchase(draft, manager, actor, db, uuid4())["id"]
+    line = purchases.purchase_detail(order, staff, db)["lines"][0]["id"]
+
+    def batch(amount: str) -> receipts.ReceiptInput:
+        return receipts.ReceiptInput(
+            lines=[{"line_id": line, "accepted_quantity": amount}]
+        )
+
+    with pytest.raises(HTTPException) as unapproved, db.begin_nested():
+        receipts.receive_purchase(order, batch("2"), staff, actor, db, uuid4())
+    assert unapproved.value.status_code == 409
+    for action in ("submit", "approve"):
+        purchases.transition_purchase(order, action, manager, actor, db, uuid4())
+    key = uuid4()
+    first = receipts.receive_purchase(order, batch("2.25"), staff, actor, db, key)
+    assert (
+        receipts.receive_purchase(order, batch("2.2500"), staff, actor, db, key)
+        == first
+    )
+    partial = purchases.purchase_detail(order, staff, db)
+    assert partial["status"] == "partially_received"
+    assert partial["lines"][0]["remaining_quantity"] == "3.5000"
+    assert partial["receipts"][0]["lines"][0]["accepted_quantity"] == "2.2500"
+    with pytest.raises(HTTPException) as over, db.begin_nested():
+        receipts.receive_purchase(order, batch("3.5001"), staff, actor, db, uuid4())
+    assert over.value.status_code == 409
+    receipts.receive_purchase(order, batch("3.5"), staff, actor, db, uuid4())
+    with pytest.raises(HTTPException) as closed, db.begin_nested():
+        receipts.receive_purchase(order, batch("1"), staff, actor, db, uuid4())
+    assert closed.value.status_code == 409
+    final = purchases.purchase_detail(order, staff, db)
+    assert final["status"] == "received"
+    assert len(final["receipts"]) == 2
+    assert all(receipt["actor"] == "Tester" for receipt in final["receipts"])
+    assert db.execute(
+        text(
+            "SELECT on_hand_quantity FROM inventory_balances WHERE organization_id = :org"
+        ),
+        values,
+    ).scalar_one() == Decimal("5.75")
+    assert (
+        db.execute(
+            text(
+                "SELECT count(*) FROM inventory_movements WHERE organization_id = :org AND movement_type = 'receipt'"
+            ),
+            values,
+        ).scalar_one()
+        == 2
+    )
+    assert reconcile_inventory(db, values["org"]) == []

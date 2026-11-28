@@ -41,9 +41,21 @@ export default async function PurchaseOrder({
             {purchaseStatuses[order.status]}
           </span>
         </div>
-        {(role === "owner" || role === "manager") && (
-          <PurchaseActions id={order.id} status={order.status} />
-        )}
+        <div className="flex flex-wrap items-start gap-3">
+          {(order.status === "approved" ||
+            order.status === "partially_received") &&
+            role !== "sales_staff" && (
+              <Link
+                href={`/purchase-orders/${order.id}/receive`}
+                className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+              >
+                Receive goods
+              </Link>
+            )}
+          {(role === "owner" || role === "manager") && (
+            <PurchaseActions id={order.id} status={order.status} />
+          )}
+        </div>
       </header>
       <dl className="max-w-xl divide-y rounded-lg border bg-card px-4">
         {[
@@ -69,6 +81,7 @@ export default async function PurchaseOrder({
                   "Product",
                   "Ordered",
                   "Received",
+                  "Remaining",
                   ...(currency ? ["Unit cost", "Line total"] : []),
                 ].map((label) => (
                   <th scope="col" key={label} className="px-4 py-3">
@@ -90,6 +103,9 @@ export default async function PurchaseOrder({
                   <td className="px-4 py-3 tabular-nums">
                     {quantity(line.received_quantity)}
                   </td>
+                  <td className="px-4 py-3 tabular-nums">
+                    {quantity(line.remaining_quantity)}
+                  </td>
                   {currency && (
                     <>
                       <td className="px-4 py-3 tabular-nums">
@@ -105,6 +121,37 @@ export default async function PurchaseOrder({
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Receipt history</h2>
+        {order.receipts.length ? (
+          <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+            {order.receipts.map((receipt, index) => (
+              <li key={receipt.id} className="space-y-2 py-3">
+                <h3 className="font-medium">Receipt {index + 1}</h3>
+                <p className="text-sm text-muted-foreground">
+                  Recorded by {receipt.actor} on{" "}
+                  <time dateTime={receipt.created_at}>
+                    {purchaseDate.format(new Date(receipt.created_at))} UTC
+                  </time>
+                </p>
+                <ul className="space-y-1 text-sm">
+                  {receipt.lines.map((line) => (
+                    <li key={line.line_id}>
+                      {line.product} ({line.sku}):{" "}
+                      <span className="tabular-nums">
+                        {quantity(line.accepted_quantity)}
+                      </span>{" "}
+                      accepted
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground">No receipts recorded.</p>
+        )}
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Status history</h2>
