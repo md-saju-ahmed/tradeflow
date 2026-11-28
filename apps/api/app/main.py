@@ -19,6 +19,7 @@ from app.identity import router as identity_router
 from app.inventory import router as inventory_router
 from app.organizations import router as organizations_router
 from app.team import router as team_router
+from app.transfers import router as transfers_router
 from app.warehouses import router as warehouses_router
 
 app = FastAPI(title="TradeFlow API")
@@ -32,6 +33,7 @@ app.include_router(customers_router)
 app.include_router(warehouses_router)
 app.include_router(inventory_router)
 app.include_router(adjustments_router)
+app.include_router(transfers_router)
 
 
 class HealthResponse(BaseModel):

@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from app import adjustments
+from app import adjustments, transfers
 from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
 
@@ -190,3 +190,72 @@ def test_adjustment_rolls_back_if_audit_write_fails(stock, monkeypatch) -> None:
             ).scalar_one()
             == 0
         )
+
+
+def test_transfer_moves_only_available_stock_and_reconciles(stock) -> None:
+    db, values = stock
+    destination = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO warehouses (id, organization_id, name, code) VALUES (:destination, :org, 'Destination', 'DEST')"
+        ),
+        {**values, "destination": destination},
+    )
+    append(db, values, "receipt", "10", "0")
+    append(db, values, "reservation", "0", "3.25")
+    tenant = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    actor = {"id": values["actor"]}
+    target = {
+        "source_warehouse_id": values["warehouse"],
+        "destination_warehouse_id": destination,
+        "product_id": values["product"],
+    }
+    with pytest.raises(HTTPException) as error, db.begin_nested():
+        transfers.create_transfer(
+            transfers.TransferInput(**target, quantity="6.7501"),
+            tenant,
+            actor,
+            db,
+            uuid4(),
+        )
+    assert error.value.status_code == 409
+    key = uuid4()
+    data = transfers.TransferInput(**target, quantity="6.75")
+    result = transfers.create_transfer(data, tenant, actor, db, key)
+    assert (
+        transfers.create_transfer(
+            transfers.TransferInput(**target, quantity="6.7500"), tenant, actor, db, key
+        )
+        == result
+    )
+    rows = db.execute(
+        text("""
+            SELECT movement_type, warehouse_id, on_hand_delta, reserved_delta
+            FROM inventory_movements WHERE organization_id = :org AND source_id = :transfer
+            ORDER BY on_hand_delta
+        """),
+        {**values, "transfer": result["id"]},
+    ).all()
+    assert rows == [
+        ("transfer_out", values["warehouse"], Decimal("-6.75"), Decimal(0)),
+        ("transfer_in", destination, Decimal("6.75"), Decimal(0)),
+    ]
+    assert (
+        db.execute(
+            text(
+                "SELECT available_quantity FROM inventory_balances WHERE organization_id = :org AND warehouse_id = :warehouse"
+            ),
+            values,
+        ).scalar_one()
+        == 0
+    )
+    assert (
+        db.execute(
+            text(
+                "SELECT count(*) FROM audit_logs WHERE organization_id = :org AND action = 'stock.transferred'"
+            ),
+            values,
+        ).scalar_one()
+        == 1
+    )
+    assert reconcile_inventory(db, values["org"]) == []
