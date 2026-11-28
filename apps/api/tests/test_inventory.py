@@ -1,14 +1,24 @@
 import os
 from decimal import Decimal
+from io import BytesIO
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from pydantic import ValidationError
+from pypdf import PdfReader
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from app import adjustments, fulfillment, purchases, receipts, sales, transfers
+from app import (
+    adjustments,
+    fulfillment,
+    invoices,
+    purchases,
+    receipts,
+    sales,
+    transfers,
+)
 from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
 
@@ -435,6 +445,142 @@ def test_fulfillment_and_cancellation_reconcile_stock(stock) -> None:
         fulfillment.cancel_sale(full, seller, actor, db, uuid4())
     assert cannot_cancel.value.status_code == 409
     assert db.execute(balance, values).one() == (Decimal("5.75"), 0, Decimal("5.75"))
+    assert reconcile_inventory(db, values["org"]) == []
+
+
+def test_issued_invoice_preserves_fulfilled_sale_and_pdf(stock) -> None:
+    db, values = stock
+    customer = uuid4()
+    db.execute(
+        text("""
+            INSERT INTO customers (id, organization_id, name, address)
+            VALUES (:customer, :org, 'Comptoir André', '18 Market Street')
+        """),
+        {**values, "customer": customer},
+    )
+    seller = Tenant(values["org"], Role.SALES_STAFF)
+    staff = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    actor = {"id": values["actor"]}
+    append(db, values, "receipt", "10", "0")
+    draft = sales.SalesDraft(
+        customer_id=customer,
+        warehouse_id=values["warehouse"],
+        confirm_now=True,
+        lines=[
+            {"product_id": values["product"], "quantity": "4", "unit_price": "2.125"}
+        ],
+    )
+    order = sales.create_sale(draft, seller, actor, db, uuid4())["id"]
+    line = sales.sale_detail(order, seller, db)["lines"][0]["id"]
+    data = invoices.InvoiceInput(sales_order_id=order)
+    with pytest.raises(HTTPException, match="Close the sales order"), db.begin_nested():
+        invoices.issue_invoice(data, seller, actor, db, uuid4())
+
+    empty_order = sales.create_sale(
+        draft.model_copy(update={"confirm_now": False}), seller, actor, db, uuid4()
+    )["id"]
+    fulfillment.cancel_sale(empty_order, seller, actor, db, uuid4())
+    with pytest.raises(
+        HTTPException, match="no fulfilled quantities"
+    ), db.begin_nested():
+        invoices.issue_invoice(
+            invoices.InvoiceInput(sales_order_id=empty_order),
+            seller,
+            actor,
+            db,
+            uuid4(),
+        )
+
+    batch = fulfillment.FulfillmentInput(
+        lines=[{"line_id": line, "fulfilled_quantity": "1.5"}]
+    )
+    fulfillment.fulfill_sale(order, batch, staff, actor, db, uuid4())
+    fulfillment.cancel_sale(order, seller, actor, db, uuid4())
+    with pytest.raises(HTTPException) as forbidden:
+        invoices.issue_invoice(data, staff, actor, db, uuid4())
+    assert forbidden.value.status_code == 403
+
+    key = uuid4()
+    issued = invoices.issue_invoice(data, seller, actor, db, key)
+    invoice_id = issued["id"]
+    assert invoices.issue_invoice(data, seller, actor, db, key) == issued
+    with pytest.raises(
+        HTTPException, match="already has an active invoice"
+    ), db.begin_nested():
+        invoices.issue_invoice(data, seller, actor, db, uuid4())
+    assert sales.sale_detail(order, seller, db)["active_invoice_id"] == invoice_id
+    assert "active_invoice_id" not in sales.sale_detail(order, staff, db)
+    assert (
+        db.execute(
+            text("""
+            SELECT actor_id FROM audit_logs WHERE entity_id = :invoice AND action = 'invoice.issued'
+        """),
+            {"invoice": invoice_id},
+        ).scalar_one()
+        == actor["id"]
+    )
+
+    db.execute(
+        text(
+            "UPDATE customers SET name = 'Renamed customer', address = '' WHERE id = :id"
+        ),
+        {"id": customer},
+    )
+    db.execute(
+        text(
+            "UPDATE organizations SET name = 'Renamed organization', currency = 'EUR' WHERE id = :org"
+        ),
+        values,
+    )
+    db.execute(
+        text(
+            "UPDATE products SET name = 'Renamed product', sku = 'NEW' WHERE id = :product"
+        ),
+        values,
+    )
+    history = invoices.list_invoices(seller, db, Response(), search="INV-000001")
+    assert len(history["items"]) == 1
+    assert history["items"][0]["customer"] == "Comptoir André"
+    assert (
+        invoices.list_invoices(Tenant(uuid4(), Role.OWNER), db, Response())["items"]
+        == []
+    )
+    for tenant, status in ((staff, 403), (Tenant(uuid4(), Role.OWNER), 404)):
+        with pytest.raises(HTTPException) as denied:
+            invoices.download_invoice(invoice_id, tenant, db)
+        assert denied.value.status_code == status
+
+    detail = invoices.invoice_detail(invoice_id, seller, db, Response())
+    assert detail["currency"] == "USD"
+    assert detail["total"] == "3.18750000"
+    assert detail["snapshot"]["lines"] == [
+        {
+            "id": str(line),
+            "product": "Test product",
+            "sku": "TEST",
+            "quantity": "1.5000",
+            "unit_price": "2.1250",
+            "line_total": "3.18750000",
+        }
+    ]
+    pdf = invoices.download_invoice(invoice_id, seller, db)
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.headers["content-disposition"] == 'attachment; filename="INV-000001.pdf"'
+    assert pdf.headers["cache-control"] == "no-store"
+    page = PdfReader(BytesIO(pdf.body)).pages[0].extract_text()
+    for issued_text in (
+        "INV-000001",
+        "Comptoir André",
+        "18 Market Street",
+        "Inventory fixture",
+        "Test product",
+        "TEST",
+        "1.5",
+        "USD 2.125",
+        "USD 3.1875",
+    ):
+        assert issued_text in page
+    assert "Renamed" not in page
     assert reconcile_inventory(db, values["org"]) == []
 
 
