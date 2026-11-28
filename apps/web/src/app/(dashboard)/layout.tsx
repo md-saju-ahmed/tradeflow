@@ -35,6 +35,12 @@ export default async function DashboardLayout({
             <Link href="/purchase-orders">Purchase orders</Link>
           )}
           <Link href="/inventory/balances">Inventory</Link>
+          {(account.role === "owner" || account.role === "manager") && (
+            <Link href="/reports">Reports</Link>
+          )}
+          {account.role === "warehouse_staff" && (
+            <Link href="/reports/low-stock">Low-stock report</Link>
+          )}
           {account.role !== "warehouse_staff" && (
             <Link href="/customers">Customers</Link>
           )}

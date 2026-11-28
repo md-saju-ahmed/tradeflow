@@ -22,6 +22,7 @@ from app.invoices import router as invoices_router
 from app.organizations import router as organizations_router
 from app.purchases import router as purchases_router
 from app.receipts import router as receipts_router
+from app.reports import router as reports_router
 from app.sales import router as sales_router
 from app.team import router as team_router
 from app.transfers import router as transfers_router
@@ -44,6 +45,7 @@ app.include_router(receipts_router)
 app.include_router(sales_router)
 app.include_router(fulfillment_router)
 app.include_router(invoices_router)
+app.include_router(reports_router)
 
 
 class HealthResponse(BaseModel):

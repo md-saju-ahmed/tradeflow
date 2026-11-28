@@ -22,6 +22,7 @@ export type Balance = InventoryItem & {
   on_hand_quantity: string;
   reserved_quantity: string;
   available_quantity: string;
+  low_stock: boolean | null;
 };
 
 export type Movement = InventoryItem & {
