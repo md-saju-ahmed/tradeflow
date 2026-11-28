@@ -11,6 +11,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.pool import NullPool
 
+from app.catalog import router as catalog_router
 from app.errors import install_error_handlers
 from app.identity import router as identity_router
 from app.organizations import router as organizations_router
@@ -21,6 +22,7 @@ install_error_handlers(app)
 app.include_router(identity_router)
 app.include_router(organizations_router)
 app.include_router(team_router)
+app.include_router(catalog_router)
 
 
 class HealthResponse(BaseModel):
