@@ -24,8 +24,34 @@ celery.conf.update(
             "schedule": 60.0,
             "options": {"expires": 60},
         },
+        "evaluate-low-stock": {
+            "task": "app.worker.check_low_stock",
+            "schedule": 15.0,
+            "options": {"expires": 15},
+        },
+        "send-operational-email": {
+            "task": "app.worker.process_notification_email",
+            "schedule": 5.0,
+            "options": {"expires": 10},
+        },
     },
 )
+
+
+@celery.task(time_limit=40)
+def check_low_stock() -> None:
+    from app.notifications import evaluate_low_stock
+
+    with engine().begin() as db:
+        evaluate_low_stock(db)
+
+
+@celery.task(time_limit=20)
+def process_notification_email() -> None:
+    from app.notifications import send_pending_notification
+
+    with engine().begin() as db:
+        send_pending_notification(db, send_email)
 
 
 @celery.task(time_limit=40)
@@ -85,17 +111,21 @@ def send_invitation(self: Any, invitation_id: str, link: str) -> None:
         )
 
 
-def deliver(task: Any, recipient: str, subject: str, body: str) -> None:
+def send_email(recipient: str, subject: str, body: str) -> None:
     message = EmailMessage()
     message["From"] = os.getenv("MAIL_FROM", "no-reply@tradeflow.test")
     message["To"] = recipient
     message["Subject"] = subject
     message.set_content(body)
+    with smtplib.SMTP(
+        os.environ["SMTP_HOST"], int(os.getenv("SMTP_PORT", "1025")), timeout=5
+    ) as smtp:
+        smtp.send_message(message)
+
+
+def deliver(task: Any, recipient: str, subject: str, body: str) -> None:
     try:
-        with smtplib.SMTP(
-            os.environ["SMTP_HOST"], int(os.getenv("SMTP_PORT", "1025")), timeout=5
-        ) as smtp:
-            smtp.send_message(message)
+        send_email(recipient, subject, body)
     except (OSError, smtplib.SMTPException):
         if task.request.retries >= task.max_retries:
             raise RuntimeError("Could not deliver a TradeFlow email") from None

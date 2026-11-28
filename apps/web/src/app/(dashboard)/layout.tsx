@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { NotificationPreview } from "@/components/notification-preview";
 import { OrganizationSwitcher } from "@/components/organization-switcher";
 import { SignOut } from "@/components/sign-out";
-import { currentAccount, organizationChoices } from "@/lib/current-account";
+import {
+  authenticatedGet,
+  currentAccount,
+  organizationChoices,
+} from "@/lib/current-account";
 import { roleLabels } from "@/lib/identity";
+import type { Inbox } from "@/lib/notifications";
 
 export default async function DashboardLayout({
   children,
@@ -13,7 +19,11 @@ export default async function DashboardLayout({
 }) {
   const account = await currentAccount();
   if (!account.organization_id || !account.role) redirect("/onboarding");
-  const choices = await organizationChoices();
+  const [choices, response] = await Promise.all([
+    organizationChoices(),
+    authenticatedGet("/notifications?limit=3"),
+  ]);
+  const inbox: Inbox | null = response.ok ? await response.json() : null;
   return (
     <div className="mx-auto min-h-screen max-w-7xl md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
       <aside className="border-b bg-card px-6 py-5 md:border-r md:border-b-0">
@@ -73,6 +83,7 @@ export default async function DashboardLayout({
               active={account.organization_id}
             />
           )}
+          <NotificationPreview inbox={inbox} />
           <SignOut />
         </header>
         <main className="px-6 py-8">{children}</main>

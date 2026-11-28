@@ -49,7 +49,7 @@ THRESHOLD_SOURCE = """
     JOIN units_of_measure u ON u.organization_id = p.organization_id AND u.id = p.unit_id
     LEFT JOIN inventory_balances i ON i.organization_id = t.organization_id
         AND i.warehouse_id = t.warehouse_id AND i.product_id = t.product_id
-    WHERE t.organization_id = :org AND w.status = 'active' AND p.status = 'active'
+    WHERE w.status = 'active' AND p.status = 'active'
 """
 BELOW_THRESHOLD = "coalesce(i.available_quantity, 0) < t.threshold"
 WAREHOUSE_FILTER = """
@@ -78,6 +78,7 @@ LOW_STOCK_ROWS = f"""
         coalesce(i.available_quantity, 0)::text AS available, t.threshold::text AS threshold,
         {BELOW_THRESHOLD} AS low_stock
     {THRESHOLD_SOURCE} {WAREHOUSE_FILTER}
+    AND t.organization_id = :org
     AND (:configured OR {BELOW_THRESHOLD})
     AND (strpos(lower(p.name), lower(:product)) > 0 OR strpos(lower(p.sku), lower(:product)) > 0)
     ORDER BY lower(w.name), w.id, lower(p.name), p.id
@@ -190,7 +191,7 @@ def dashboard(
     if permits(tenant.role, Permission.VIEW_LOW_STOCK_REPORT):
         result["low_stock_products"] = db.execute(
             text(
-                f"SELECT count(DISTINCT t.product_id) {THRESHOLD_SOURCE} AND {BELOW_THRESHOLD}"
+                f"SELECT count(DISTINCT t.product_id) {THRESHOLD_SOURCE} AND t.organization_id = :org AND {BELOW_THRESHOLD}"
             ),
             params,
         ).scalar_one()

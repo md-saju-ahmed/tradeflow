@@ -17,6 +17,7 @@ from app import (
     fulfillment,
     inventory,
     invoices,
+    notifications,
     purchases,
     receipts,
     report_exports,
@@ -467,6 +468,124 @@ def test_private_report_export_lifecycle_and_expiry(stock, monkeypatch) -> None:
     with pytest.raises(HTTPException) as removed:
         report_exports.get_export(export_id, warehouse, actor, db, response)
     assert removed.value.status_code == 404
+
+
+def test_low_stock_periods_and_optional_notification_email(stock) -> None:
+    db, values = stock
+    org = values["org"]
+    owner = Tenant(org, Role.OWNER)
+    warehouse = Tenant(org, Role.WAREHOUSE_STAFF)
+    seller = Tenant(org, Role.SALES_STAFF)
+    actor = {"id": values["actor"]}
+    recipient = {"id": uuid4()}
+    seller_user = {"id": uuid4()}
+    response = Response()
+    for user, role in (
+        (actor, owner.role),
+        (recipient, warehouse.role),
+        (seller_user, seller.role),
+    ):
+        if user != actor:
+            db.execute(
+                text(
+                    "INSERT INTO users (id, name, email, password_hash) VALUES (:id, 'Staff', :email, 'fixture')"
+                ),
+                {**user, "email": f"{user['id']}@example.com"},
+            )
+        db.execute(
+            text(
+                "INSERT INTO memberships (id, organization_id, user_id, role) VALUES (:id, :org, :user, :role)"
+            ),
+            {"id": uuid4(), "org": org, "user": user["id"], "role": role},
+        )
+    off = notifications.NotificationPreferences(
+        low_stock_email=False, order_email=False
+    )
+    assert notifications.get_preferences(actor, db, response) == off
+    notifications.save_preferences(
+        notifications.NotificationPreferences(low_stock_email=True, order_email=False),
+        recipient,
+        db,
+    )
+    reports.set_stock_threshold(
+        values["warehouse"],
+        values["product"],
+        reports.ThresholdInput(threshold="10"),
+        owner,
+        actor,
+        db,
+    )
+
+    def inbox(tenant, user):
+        return notifications.list_notifications(tenant, user, db, response)
+
+    notifications.evaluate_low_stock(db)
+    notifications.evaluate_low_stock(db)
+    assert inbox(seller, seller_user)["items"] == []
+    first = inbox(owner, actor)["items"][0]
+    assert inbox(owner, actor)["unread_count"] == 1
+    assert inbox(warehouse, recipient)["unread_count"] == 1
+    assert response.headers["Cache-Control"] == "no-store"
+    with pytest.raises(HTTPException) as hidden:
+        notifications.mark_read(first["id"], warehouse, recipient, db)
+    assert hidden.value.status_code == 404
+    with pytest.raises(HTTPException) as other_tenant:
+        notifications.mark_read(first["id"], Tenant(uuid4(), Role.OWNER), actor, db)
+    assert other_tenant.value.status_code == 404
+    notifications.mark_read(first["id"], owner, actor, db)
+    assert inbox(owner, actor)["unread_count"] == 0
+
+    # A recovery and a new shortage can both occur between scheduled evaluations.
+    append(db, values, "adjustment", "10", "0")
+    append(db, values, "adjustment", "-1", "0")
+    notifications.evaluate_low_stock(db)
+    assert len(inbox(owner, actor)["items"]) == 2
+    assert inbox(warehouse, recipient)["unread_count"] == 2
+    sent = []
+
+    def deliver(to, subject, content):
+        sent.append((to, subject, content))
+
+    notifications.send_pending_notification(db, deliver)
+    assert len(sent) == 1
+    assert sent[0][0] == f"{recipient['id']}@example.com"
+    assert sent[0][1] == "Stock below threshold"
+    notifications.save_preferences(off, recipient, db)
+    notifications.send_pending_notification(db, deliver)
+    assert len(sent) == 1
+    notifications.mark_all_read(warehouse, recipient, db)
+    assert inbox(warehouse, recipient)["unread_count"] == 0
+    assert inbox(owner, actor)["unread_count"] == 1
+
+    notifications.save_preferences(
+        notifications.NotificationPreferences(low_stock_email=False, order_email=True),
+        actor,
+        db,
+    )
+    notifications.publish_notification(
+        db, org, "purchase", "Purchase order approved", "Ready for receiving."
+    )
+
+    def unavailable(*_):
+        raise OSError("SMTP temporarily unavailable")
+
+    notifications.send_pending_notification(db, unavailable)
+    params = {"org": org, "user": actor["id"]}
+    lookup = text("""
+        SELECT email_status, email_attempts FROM notifications
+        WHERE organization_id = :org AND recipient_id = :user AND kind = 'purchase'
+    """)
+    assert db.execute(lookup, params).one() == ("pending", 1)
+    db.execute(
+        text(
+            "UPDATE notifications SET next_email_attempt_at = now() WHERE email_status = 'pending' AND organization_id = :org"
+        ),
+        params,
+    )
+    notifications.send_pending_notification(db, deliver)
+    assert db.execute(lookup, params).one() == ("sent", 2)
+    assert sent[-1][1] == "Purchase order approved"
+    assert {item["kind"] for item in inbox(seller, seller_user)["items"]} == set()
 
 
 def test_inventory_is_append_only_and_rejects_overselling(stock) -> None:
