@@ -1,14 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import {
+  OrganizationProfileForm,
+  type OrganizationProfile,
+} from "@/components/organization-profile-form";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
-
-type Profile = {
-  name: string;
-  currency: string;
-  address: string | null;
-  email: string | null;
-  phone: string | null;
-};
 
 export default async function OrganizationSettings() {
   const account = await currentAccount();
@@ -30,28 +26,15 @@ export default async function OrganizationSettings() {
   }
   if (result.status === 404) notFound();
   if (!result.ok) throw new Error("Unable to load organization settings.");
-  const profile: Profile = await result.json();
-  const fields = [
-    ["Name", profile.name],
-    ["Currency", profile.currency],
-    ["Address", profile.address],
-    ["Email", profile.email],
-    ["Phone", profile.phone],
-  ];
+  const profile: OrganizationProfile = await result.json();
   return (
     <section className="max-w-lg space-y-5">
       <h1 className="text-3xl font-semibold">Organization settings</h1>
-      <dl className="divide-y rounded-lg border bg-card px-5">
-        {fields.map(([label, value]) => (
-          <div
-            key={label}
-            className="grid gap-1 py-3 sm:grid-cols-[8rem_minmax(0,1fr)]"
-          >
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="break-words">{value ?? "Not set"}</dd>
-          </div>
-        ))}
-      </dl>
+      <OrganizationProfileForm
+        key={account.organization_id}
+        id={account.organization_id}
+        profile={profile}
+      />
     </section>
   );
 }

@@ -10,14 +10,16 @@ from fastapi import HTTPException, Response
 from pydantic import ValidationError
 from pypdf import PdfReader
 from sqlalchemy import create_engine, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app import (
     adjustments,
+    audit_log,
     fulfillment,
     inventory,
     invoices,
     notifications,
+    organizations,
     purchases,
     receipts,
     report_exports,
@@ -586,6 +588,168 @@ def test_low_stock_periods_and_optional_notification_email(stock) -> None:
     assert db.execute(lookup, params).one() == ("sent", 2)
     assert sent[-1][1] == "Purchase order approved"
     assert {item["kind"] for item in inbox(seller, seller_user)["items"]} == set()
+
+
+@pytest.mark.parametrize("order_kind", ["purchase", "sale"])
+def test_organization_profile_locks_currency_on_first_draft(stock, order_kind) -> None:
+    db, values = stock
+    org = values["org"]
+    owner = Tenant(org, Role.OWNER)
+    actor = {"id": values["actor"]}
+    response = Response()
+    assert (
+        organizations.organization_profile(org, owner, db, response).currency_locked
+        is False
+    )
+    profile = organizations.OrganizationUpdate(
+        name=" Updated Wholesale ",
+        currency="EUR",
+        address=" Market Street ",
+        email="office@example.com",
+        phone=" ",
+    )
+    organizations.update_organization(org, profile, owner, actor, db)
+    organizations.update_organization(org, profile, owner, actor, db)
+    saved = organizations.organization_profile(org, owner, db, response)
+    assert saved.name == "Updated Wholesale"
+    assert saved.currency == "EUR"
+    assert saved.address == "Market Street"
+    assert saved.email == "office@example.com"
+    assert saved.phone is None
+    row = audit_log.list_audit_log(
+        owner, db, reports.report_dates(), response, action="organization.updated"
+    )["items"]
+    assert len(row) == 1
+    details = audit_log.audit_detail(row[0]["id"], owner, db, response)
+    assert details["actor_id"] == actor["id"]
+    assert details["metadata"] == {"changed_fields": "name, currency, address, email"}
+    with pytest.raises(HTTPException) as manager:
+        organizations.update_organization(
+            org, profile, Tenant(org, Role.MANAGER), actor, db
+        )
+    assert manager.value.status_code == 403
+    with pytest.raises(HTTPException) as other_org:
+        organizations.update_organization(uuid4(), profile, owner, actor, db)
+    assert other_org.value.status_code == 404
+
+    contact = uuid4()
+    if order_kind == "purchase":
+        db.execute(
+            text(
+                "INSERT INTO suppliers (id, organization_id, name) VALUES (:id, :org, 'Supplier')"
+            ),
+            {"id": contact, "org": org},
+        )
+        draft = purchases.PurchaseDraft(
+            supplier_id=contact,
+            warehouse_id=values["warehouse"],
+            lines=[
+                {"product_id": values["product"], "quantity": "1", "unit_cost": "5"}
+            ],
+        )
+        order = purchases.create_purchase(draft, owner, actor, db, uuid4())
+        table = "purchase_orders"
+    else:
+        db.execute(
+            text(
+                "INSERT INTO customers (id, organization_id, name) VALUES (:id, :org, 'Customer')"
+            ),
+            {"id": contact, "org": org},
+        )
+        draft = sales.SalesDraft(
+            customer_id=contact,
+            warehouse_id=values["warehouse"],
+            lines=[
+                {"product_id": values["product"], "quantity": "1", "unit_price": "5"}
+            ],
+        )
+        order = sales.create_sale(draft, owner, actor, db, uuid4())
+        table = "sales_orders"
+    assert (
+        db.execute(
+            text(f"SELECT currency FROM {table} WHERE id = :id"), order
+        ).scalar_one()
+        == "EUR"
+    )
+    assert (
+        organizations.organization_profile(org, owner, db, response).currency_locked
+        is True
+    )
+    with pytest.raises(HTTPException) as locked:
+        organizations.update_organization(
+            org,
+            profile.model_copy(update={"currency": "USD", "name": "Rejected"}),
+            owner,
+            actor,
+            db,
+        )
+    assert locked.value.status_code == 409
+    assert (
+        organizations.organization_profile(org, owner, db, response).name == saved.name
+    )
+    organizations.update_organization(
+        org, profile.model_copy(update={"email": None}), owner, actor, db
+    )
+    assert organizations.organization_profile(org, owner, db, response).email is None
+
+
+def test_audit_log_filters_and_hides_private_metadata(stock) -> None:
+    db, values = stock
+    owner = Tenant(values["org"], Role.OWNER)
+    entry_id = uuid4()
+    db.execute(
+        text("""
+            INSERT INTO audit_logs (id, organization_id, actor_id, action, entity_type, entity_id, metadata, created_at)
+            VALUES (:id, :org, :actor, 'sale.confirmed', 'sales_order', :product,
+                '{"status":"confirmed","token":"test-only","other":{"nested":"test-only"}}', '2026-01-07T23:59:59Z')
+        """),
+        {**values, "id": entry_id},
+    )
+    response = Response()
+    dates = reports.report_dates(date(2026, 1, 7), date(2026, 1, 7))
+    result = audit_log.list_audit_log(
+        owner,
+        db,
+        dates,
+        response,
+        actor="test",
+        action="CONFIRMED",
+        entity=str(values["product"]),
+    )
+    assert response.headers["Cache-Control"] == "no-store"
+    assert [item["id"] for item in result["items"]] == [entry_id]
+    assert "metadata" not in result["items"][0]
+    assert audit_log.audit_detail(entry_id, owner, db, response)["metadata"] == {
+        "status": "confirmed"
+    }
+    for filters in (
+        {"actor": "missing"},
+        {"action": "purchase"},
+        {"entity": "invoice"},
+        {"offset": 1},
+    ):
+        assert (
+            audit_log.list_audit_log(owner, db, dates, response, **filters)["items"]
+            == []
+        )
+    assert (
+        audit_log.list_audit_log(
+            owner, db, reports.report_dates(start=date(2026, 1, 8)), response
+        )["items"]
+        == []
+    )
+    other = Tenant(uuid4(), Role.OWNER)
+    assert audit_log.list_audit_log(other, db, dates, response)["items"] == []
+    with pytest.raises(HTTPException) as missing:
+        audit_log.audit_detail(entry_id, other, db, response)
+    assert missing.value.status_code == 404
+    with pytest.raises(HTTPException) as denied:
+        audit_log.list_audit_log(
+            Tenant(values["org"], Role.MANAGER), db, dates, response
+        )
+    assert denied.value.status_code == 403
+    with pytest.raises(DBAPIError, match="append-only"), db.begin_nested():
+        db.execute(text("DELETE FROM audit_logs WHERE id = :id"), {"id": entry_id})
 
 
 def test_inventory_is_append_only_and_rejects_overselling(stock) -> None:

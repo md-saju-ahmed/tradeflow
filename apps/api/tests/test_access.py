@@ -47,6 +47,8 @@ def organizations(monkeypatch: pytest.MonkeyPatch):
                     address text, email text, phone text
                 )
             """))
+        for table in ("purchase_orders", "sales_orders"):
+            connection.execute(text(f"CREATE TABLE {table} (organization_id char(32))"))
         connection.execute(
             text("""
                 INSERT INTO organizations (id, name, currency, status)
