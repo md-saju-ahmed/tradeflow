@@ -298,16 +298,17 @@ ORDER_QUERY = """
 def list_sales(
     tenant: ActiveTenant,
     db: Database,
-    status: Status | None = None,
+    status: Status | Literal["awaiting_fulfillment"] | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict:
     tenant.require(Permission.VIEW_SALES)
     rows = (
         db.execute(
-            text(
-                ORDER_QUERY
-                + " AND (CAST(:status AS text) IS NULL OR s.status = :status) ORDER BY s.order_number DESC LIMIT 26 OFFSET :offset"
-            ),
+            text(ORDER_QUERY + """
+                  AND (CAST(:status AS text) IS NULL OR s.status = :status OR
+                       (:status = 'awaiting_fulfillment' AND s.status IN ('confirmed', 'partially_fulfilled')))
+                  ORDER BY s.order_number DESC LIMIT 26 OFFSET :offset
+                """),
             {
                 "org": tenant.organization_id,
                 "financial": permits(tenant.role, Permission.VIEW_SALES_FINANCIALS),
@@ -361,6 +362,24 @@ def sale_detail(order_id: UUID, tenant: ActiveTenant, db: Database) -> dict:
     """),
         params,
     ).mappings()
+    fulfillments = db.execute(
+        text("""
+            SELECT f.id, f.created_at, u.name AS actor, jsonb_agg(
+                jsonb_build_object('line_id', i.id, 'product', p.name, 'sku', p.sku,
+                    'fulfilled_quantity', CAST(fi.fulfilled_quantity AS text)) ORDER BY i.position
+            ) AS lines
+            FROM fulfillments f
+            JOIN users u ON u.id = f.fulfilled_by
+            JOIN fulfillment_items fi ON fi.organization_id = f.organization_id
+                AND fi.sales_order_id = f.sales_order_id AND fi.fulfillment_id = f.id
+            JOIN sales_order_items i ON i.organization_id = fi.organization_id
+                AND i.sales_order_id = fi.sales_order_id AND i.id = fi.sales_order_item_id
+            JOIN products p ON p.organization_id = i.organization_id AND p.id = i.product_id
+            WHERE f.organization_id = :org AND f.sales_order_id = :order
+            GROUP BY f.id, u.name ORDER BY f.created_at, f.id
+        """),
+        params,
+    ).mappings()
     return {
         **serialize(order, "customer", "currency", "total"),
         "lines": [
@@ -375,4 +394,5 @@ def sale_detail(order_id: UUID, tenant: ActiveTenant, db: Database) -> dict:
             for line in lines
         ],
         "history": [dict(row) for row in history],
+        "fulfillments": [dict(row) for row in fulfillments],
     }

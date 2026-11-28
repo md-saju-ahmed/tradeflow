@@ -17,6 +17,17 @@ export type Sale = {
   total?: string;
 };
 export type SaleDetail = Sale & {
+  fulfillments: {
+    id: string;
+    created_at: string;
+    actor: string;
+    lines: {
+      line_id: string;
+      product: string;
+      sku: string;
+      fulfilled_quantity: string;
+    }[];
+  }[];
   lines: {
     id: string;
     product: string;

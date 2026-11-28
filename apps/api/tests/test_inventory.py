@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from app import adjustments, purchases, receipts, sales, transfers
+from app import adjustments, fulfillment, purchases, receipts, sales, transfers
 from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
 
@@ -360,6 +360,81 @@ def test_sales_draft_and_reservation(stock) -> None:
     assert "customer" not in warehouse_view and "total" not in warehouse_view
     assert "unit_price" not in warehouse_view["lines"][0]
     assert warehouse_view["lines"][0]["reserved_quantity"] == "5.2500"
+    assert reconcile_inventory(db, values["org"]) == []
+
+
+def test_fulfillment_and_cancellation_reconcile_stock(stock) -> None:
+    db, values = stock
+    customer = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO customers (id, organization_id, name) VALUES (:customer, :org, 'Fulfillment customer')"
+        ),
+        {**values, "customer": customer},
+    )
+    seller = Tenant(values["org"], Role.SALES_STAFF)
+    staff = Tenant(values["org"], Role.WAREHOUSE_STAFF)
+    actor = {"id": values["actor"]}
+    append(db, values, "receipt", "10", "0")
+    balance = text(
+        "SELECT on_hand_quantity, reserved_quantity, available_quantity FROM inventory_balances WHERE organization_id = :org"
+    )
+
+    def confirmed(quantity: str):
+        draft = sales.SalesDraft(
+            customer_id=customer,
+            warehouse_id=values["warehouse"],
+            confirm_now=True,
+            lines=[
+                {
+                    "product_id": values["product"],
+                    "quantity": quantity,
+                    "unit_price": "1",
+                }
+            ],
+        )
+        order = sales.create_sale(draft, seller, actor, db, uuid4())["id"]
+        return order, sales.sale_detail(order, staff, db)["lines"][0]["id"]
+
+    order, line = confirmed("6")
+    key = uuid4()
+    batch = fulfillment.FulfillmentInput(
+        lines=[{"line_id": line, "fulfilled_quantity": "2.25"}]
+    )
+    accepted = fulfillment.fulfill_sale(order, batch, staff, actor, db, key)
+    assert fulfillment.fulfill_sale(order, batch, staff, actor, db, key) == accepted
+    assert db.execute(balance, values).one() == (Decimal("7.75"), Decimal("3.75"), 4)
+    with pytest.raises(HTTPException) as over, db.begin_nested():
+        excessive = fulfillment.FulfillmentInput(
+            lines=[{"line_id": line, "fulfilled_quantity": "4"}]
+        )
+        fulfillment.fulfill_sale(order, excessive, staff, actor, db, uuid4())
+    assert over.value.status_code == 409
+    cancel_key = uuid4()
+    cancelled = fulfillment.cancel_sale(order, seller, actor, db, cancel_key)
+    assert fulfillment.cancel_sale(order, seller, actor, db, cancel_key) == cancelled
+    closed = sales.sale_detail(order, seller, db)
+    assert closed["status"] == "cancelled"
+    assert closed["lines"][0]["fulfilled_quantity"] == "2.2500"
+    assert closed["fulfillments"][0]["id"] == accepted["id"]
+    assert db.execute(balance, values).one() == (Decimal("7.75"), 0, Decimal("7.75"))
+    assert db.execute(
+        text(
+            "SELECT reserved_delta FROM inventory_movements WHERE organization_id = :org AND movement_type = 'release'"
+        ),
+        values,
+    ).scalar_one() == Decimal("-3.75")
+
+    full, full_line = confirmed("2")
+    complete = fulfillment.FulfillmentInput(
+        lines=[{"line_id": full_line, "fulfilled_quantity": "2"}]
+    )
+    fulfillment.fulfill_sale(full, complete, staff, actor, db, uuid4())
+    assert sales.sale_detail(full, staff, db)["status"] == "fulfilled"
+    with pytest.raises(HTTPException) as cannot_cancel, db.begin_nested():
+        fulfillment.cancel_sale(full, seller, actor, db, uuid4())
+    assert cannot_cancel.value.status_code == 409
+    assert db.execute(balance, values).one() == (Decimal("5.75"), 0, Decimal("5.75"))
     assert reconcile_inventory(db, values["org"]) == []
 
 

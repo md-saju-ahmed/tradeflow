@@ -15,6 +15,7 @@ from app.adjustments import router as adjustments_router
 from app.catalog import router as catalog_router
 from app.contacts import customers_router, suppliers_router
 from app.errors import install_error_handlers
+from app.fulfillment import router as fulfillment_router
 from app.identity import router as identity_router
 from app.inventory import router as inventory_router
 from app.organizations import router as organizations_router
@@ -40,6 +41,7 @@ app.include_router(transfers_router)
 app.include_router(purchases_router)
 app.include_router(receipts_router)
 app.include_router(sales_router)
+app.include_router(fulfillment_router)
 
 
 class HealthResponse(BaseModel):
