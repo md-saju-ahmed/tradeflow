@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { OrganizationSwitcher } from "@/components/organization-switcher";
 import { SignOut } from "@/components/sign-out";
-import { currentAccount } from "@/lib/current-account";
+import { currentAccount, organizationChoices } from "@/lib/current-account";
 import { roleLabels } from "@/lib/identity";
 
 export default async function DashboardLayout({
@@ -12,6 +13,7 @@ export default async function DashboardLayout({
 }) {
   const account = await currentAccount();
   if (!account.organization_id || !account.role) redirect("/onboarding");
+  const choices = await organizationChoices();
   return (
     <div className="mx-auto min-h-screen max-w-7xl md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
       <aside className="border-b bg-card px-6 py-5 md:border-r md:border-b-0">
@@ -42,6 +44,13 @@ export default async function DashboardLayout({
               Your role: {roleLabels[account.role]}
             </p>
           </div>
+          {choices.length > 1 && (
+            <OrganizationSwitcher
+              key={account.organization_id}
+              choices={choices}
+              active={account.organization_id}
+            />
+          )}
           <SignOut />
         </header>
         <main className="px-6 py-8">{children}</main>

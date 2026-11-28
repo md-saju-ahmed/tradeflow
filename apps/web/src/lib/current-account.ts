@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { Account } from "./identity";
+import type { Account, OrganizationChoice } from "./identity";
 
 export async function authenticatedGet(path: string): Promise<Response> {
   const token = (await cookies()).get("tradeflow_session");
@@ -18,5 +18,11 @@ export async function authenticatedGet(path: string): Promise<Response> {
 export async function currentAccount(): Promise<Account> {
   const result = await authenticatedGet("/auth/me");
   if (!result.ok) throw new Error("Unable to load the account.");
+  return result.json();
+}
+
+export async function organizationChoices(): Promise<OrganizationChoice[]> {
+  const result = await authenticatedGet("/organizations/choices");
+  if (!result.ok) throw new Error("Unable to load organizations.");
   return result.json();
 }

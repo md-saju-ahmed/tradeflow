@@ -1,12 +1,22 @@
 import { redirect } from "next/navigation";
 import { AuthPanel } from "@/components/auth-panel";
 import { IdentityForm } from "@/components/identity-form";
-import { currentAccount } from "@/lib/current-account";
+import { OrganizationSwitcher } from "@/components/organization-switcher";
+import { currentAccount, organizationChoices } from "@/lib/current-account";
 import { SignOut } from "@/components/sign-out";
 
 export default async function Onboarding() {
   const account = await currentAccount();
   if (account.organization_name) redirect("/dashboard");
+  const choices = await organizationChoices();
+  if (choices.length) {
+    return (
+      <AuthPanel title="Choose your organization">
+        <OrganizationSwitcher choices={choices} />
+        <SignOut />
+      </AuthPanel>
+    );
+  }
   return (
     <AuthPanel title="Create your organization">
       <IdentityForm

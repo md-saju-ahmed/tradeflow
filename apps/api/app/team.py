@@ -1,14 +1,15 @@
 import os
 from secrets import token_urlsafe
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from kombu.exceptions import OperationalError
 from pydantic import BaseModel, EmailStr, StringConstraints
-from sqlalchemy import Connection, text
+from sqlalchemy import text
 
 from app.access import ActiveTenant, Permission, Role, permits_invitation
+from app.audit import record_audit
 from app.db import engine
 from app.identity import Database, Mutation, Principal, limit, token_hash
 from app.worker import send_invitation
@@ -29,18 +30,100 @@ class TokenInput(BaseModel):
     token: InvitationToken
 
 
-def audit(db: Connection, org: UUID, user: UUID, action: str, invitation: UUID) -> None:
-    db.execute(
+class MemberUpdate(BaseModel):
+    role: Role | None = None
+    status: Literal["active", "inactive"] | None = None
+
+
+@router.patch("/members/{member_id}", status_code=204, dependencies=[Mutation])
+def update_member(
+    member_id: UUID,
+    data: MemberUpdate,
+    tenant: ActiveTenant,
+    user: Principal,
+    db: Database,
+) -> None:
+    tenant.require(Permission.MANAGE_MEMBERS)
+    if data.role is None and data.status is None:
+        raise HTTPException(400, "Choose a role or membership status.")
+    values = {"org": tenant.organization_id, "actor": user["id"], "id": member_id}
+    # Serialize changes across all members of this organization before counting owners.
+    organization = db.execute(
+        text(
+            "SELECT id FROM organizations WHERE id = :org AND status = 'active' FOR UPDATE"
+        ),
+        values,
+    ).scalar_one_or_none()
+    actor = db.execute(
         text("""
-            INSERT INTO audit_logs (id, organization_id, actor_id, action, entity_type, entity_id)
-            VALUES (:id, :org, :actor, :action, 'invitation', :invitation)
+            SELECT id FROM memberships
+            WHERE organization_id = :org AND user_id = :actor
+              AND role = 'owner' AND status = 'active'
         """),
+        values,
+    ).scalar_one_or_none()
+    if organization is None or actor is None:
+        raise HTTPException(403, "You do not have permission for this operation.")
+    member = (
+        db.execute(
+            text("""
+            SELECT m.user_id, m.role, m.status, u.status AS account_status
+            FROM memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.organization_id = :org AND m.id = :id
+        """),
+            values,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if member is None:
+        raise HTTPException(404, "Member not found.")
+    role = data.role.value if data.role else member["role"]
+    status = data.status or member["status"]
+    if (role, status) == (member["role"], member["status"]):
+        return
+    if (member["role"], member["status"], member["account_status"]) == (
+        "owner",
+        "active",
+        "active",
+    ) and (role, status) != ("owner", "active"):
+        owner_count = db.execute(
+            text("""
+                SELECT count(*) FROM memberships m JOIN users u ON u.id = m.user_id
+                WHERE m.organization_id = :org AND m.role = 'owner'
+                    AND m.status = 'active' AND u.status = 'active'
+            """),
+            values,
+        ).scalar_one()
+        if owner_count == 1:
+            raise HTTPException(
+                409, "The organization must keep at least one active Owner."
+            )
+    db.execute(
+        text(
+            "UPDATE memberships SET role = :role, status = :status, updated_at = now() WHERE id = :id AND organization_id = :org"
+        ),
+        {**values, "role": role, "status": status},
+    )
+    if status == "inactive" and member["status"] != "inactive":
+        db.execute(
+            text(
+                "UPDATE sessions SET active_organization_id = NULL WHERE user_id = :user AND active_organization_id = :org"
+            ),
+            {"org": tenant.organization_id, "user": member["user_id"]},
+        )
+    record_audit(
+        db,
+        tenant.organization_id,
+        user["id"],
+        "membership.updated",
+        "membership",
+        member_id,
         {
-            "id": uuid4(),
-            "org": org,
-            "actor": user,
-            "action": action,
-            "invitation": invitation,
+            "previous_role": member["role"],
+            "role": role,
+            "previous_status": member["status"],
+            "status": status,
         },
     )
 
@@ -117,7 +200,14 @@ def create_invitation(
                 "hash": token_hash(token),
             },
         )
-        audit(db, tenant.organization_id, user["id"], "invitation.created", invitation)
+        record_audit(
+            db,
+            tenant.organization_id,
+            user["id"],
+            "invitation.created",
+            "invitation",
+            invitation,
+        )
     link = f"{os.getenv('WEB_ORIGIN', 'http://localhost:3000')}/invite/{token}"
     try:
         send_invitation.apply_async(
@@ -204,7 +294,9 @@ def accept_invitation(data: TokenInput, user: Principal, db: Database) -> None:
         text("UPDATE invitations SET accepted_at = now() WHERE id = :id"),
         {"id": invitation["id"]},
     )
-    audit(db, org, user["id"], "invitation.accepted", invitation["id"])
+    record_audit(
+        db, org, user["id"], "invitation.accepted", "invitation", invitation["id"]
+    )
 
 
 @router.delete("/invitations/{invitation_id}", status_code=204, dependencies=[Mutation])
@@ -229,4 +321,11 @@ def revoke_invitation(
         ),
         values,
     )
-    audit(db, tenant.organization_id, user["id"], "invitation.revoked", invitation_id)
+    record_audit(
+        db,
+        tenant.organization_id,
+        user["id"],
+        "invitation.revoked",
+        "invitation",
+        invitation_id,
+    )
