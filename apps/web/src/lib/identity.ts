@@ -19,6 +19,12 @@ export type Account = {
   organization_name: string | null;
 };
 
+export type OrganizationChoice = {
+  id: string;
+  name: string;
+  role: keyof typeof roleLabels;
+};
+
 export async function identityRequest(
   path: string,
   method: string,

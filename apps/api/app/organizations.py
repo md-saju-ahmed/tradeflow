@@ -4,8 +4,9 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import Uuid, bindparam, text
 
-from app.access import ActiveTenant, Permission
-from app.identity import Database
+from app.access import ActiveTenant, Permission, Role
+from app.audit import record_audit
+from app.identity import Database, Mutation, Principal
 
 router = APIRouter(prefix="/api/v1/organizations")
 
@@ -16,6 +17,89 @@ class OrganizationProfile(BaseModel):
     address: str | None
     email: str | None
     phone: str | None
+
+
+class OrganizationChoice(BaseModel):
+    id: UUID
+    name: str
+    role: Role
+
+
+class SwitchOrganization(BaseModel):
+    organization_id: UUID
+
+
+@router.get("/choices")
+def organization_choices(
+    user: Principal, db: Database, response: Response
+) -> list[OrganizationChoice]:
+    rows = db.execute(
+        text("""
+            SELECT o.id, o.name, m.role FROM memberships m
+            JOIN organizations o ON o.id = m.organization_id
+            WHERE m.user_id = :user AND m.status = 'active' AND o.status = 'active'
+            ORDER BY lower(o.name), o.id
+        """),
+        {"user": user["id"]},
+    ).mappings()
+    response.headers["Cache-Control"] = "no-store"
+    return [OrganizationChoice.model_validate(row) for row in rows]
+
+
+@router.post("/switch", status_code=204, dependencies=[Mutation])
+def switch_organization(
+    data: SwitchOrganization, user: Principal, db: Database
+) -> None:
+    values = {
+        "org": data.organization_id,
+        "user": user["id"],
+        "hash": user["token_hash"],
+    }
+    organization = db.execute(
+        text(
+            "SELECT id FROM organizations WHERE id = :org AND status = 'active' FOR SHARE"
+        ),
+        values,
+    ).scalar_one_or_none()
+    if organization is None:
+        raise HTTPException(404, "Organization not found.")
+    membership = db.execute(
+        text("""
+            SELECT id FROM memberships
+            WHERE organization_id = :org AND user_id = :user AND status = 'active'
+        """),
+        values,
+    ).scalar_one_or_none()
+    if membership is None:
+        raise HTTPException(404, "Organization not found.")
+    session = (
+        db.execute(
+            text(
+                "SELECT token_hash, active_organization_id FROM sessions WHERE token_hash = :hash AND expires_at > now() FOR UPDATE"
+            ),
+            values,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if session is None:
+        raise HTTPException(401, "Sign in to continue.")
+    if session["active_organization_id"] == data.organization_id:
+        return
+    db.execute(
+        text(
+            "UPDATE sessions SET active_organization_id = :org WHERE token_hash = :hash"
+        ),
+        values,
+    )
+    record_audit(
+        db,
+        data.organization_id,
+        user["id"],
+        "organization.switched",
+        "organization",
+        data.organization_id,
+    )
 
 
 @router.get("/{organization_id}")

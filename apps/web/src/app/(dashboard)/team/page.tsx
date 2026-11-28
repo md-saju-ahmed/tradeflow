@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { MemberControls } from "@/components/member-controls";
 import { TeamPagination, teamPage } from "@/components/team-pagination";
-import { authenticatedGet } from "@/lib/current-account";
+import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { roleLabels } from "@/lib/identity";
 
 type Member = {
@@ -13,6 +14,7 @@ type Member = {
 
 export default async function Team({ searchParams }: PageProps<"/team">) {
   const page = teamPage((await searchParams).page);
+  const account = await currentAccount();
   const response = await authenticatedGet(`/members?offset=${(page - 1) * 25}`);
   if (response.status === 403)
     return (
@@ -41,7 +43,13 @@ export default async function Team({ searchParams }: PageProps<"/team">) {
           <table className="w-full text-left text-sm">
             <thead className="bg-muted">
               <tr>
-                {["Name", "Email", "Role", "Status"].map((label) => (
+                {[
+                  "Name",
+                  "Email",
+                  "Role",
+                  "Status",
+                  ...(account.role === "owner" ? ["Actions"] : []),
+                ].map((label) => (
                   <th key={label} scope="col" className="px-4 py-3">
                     {label}
                   </th>
@@ -57,6 +65,16 @@ export default async function Team({ searchParams }: PageProps<"/team">) {
                   <td className="px-4 py-3">{member.email}</td>
                   <td className="px-4 py-3">{roleLabels[member.role]}</td>
                   <td className="px-4 py-3 capitalize">{member.status}</td>
+                  {account.role === "owner" && (
+                    <td className="px-4 py-3">
+                      <MemberControls
+                        id={member.id}
+                        name={member.name}
+                        role={member.role}
+                        status={member.status}
+                      />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
