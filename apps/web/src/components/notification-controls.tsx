@@ -1,5 +1,7 @@
 "use client";
 
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Check, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -82,27 +84,20 @@ export function NotificationPreferenceForm({
             ["order_email", "Purchase and sales order updates"],
           ] as const
         ).map(([name, label]) => (
-          <label
-            key={name}
-            className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
-          >
-            <input
-              type="checkbox"
+          <div key={name} className="settings-preference-row">
+            <Label htmlFor={"preference-" + name}>{label}</Label>
+            <Switch
+              id={"preference-" + name}
               name={name}
               defaultChecked={preferences[name]}
-              className="size-4 accent-primary"
+              disabled={pending}
             />
-            {label}
-          </label>
+          </div>
         ))}
       </fieldset>
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
-      >
+      <Button type="submit" disabled={pending} className="transaction-button">
         {pending ? "Saving…" : "Save preferences"}
-      </button>
+      </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

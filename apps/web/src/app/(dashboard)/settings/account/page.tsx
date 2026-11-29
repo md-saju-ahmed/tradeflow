@@ -1,3 +1,5 @@
+import { UserRound, Bell, ShieldCheck } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { IdentityForm } from "@/components/identity-form";
 import { NotificationPreferenceForm } from "@/components/notification-controls";
 import {
@@ -16,34 +18,61 @@ export default async function AccountSettings() {
   if (!response.ok) throw new Error("Unable to load notification preferences.");
   const preferences: NotificationPreferences = await response.json();
   return (
-    <div className="max-w-lg space-y-6">
-      <h1 className="text-3xl font-semibold">Account settings</h1>
-      <section className="space-y-4 rounded-lg border bg-card p-6">
-        <h2 className="text-lg font-semibold">Profile</h2>
-        <p className="break-words text-sm text-muted-foreground">
-          Sign-in email: {account.email}
+    <div className="settings-page transaction-page space-y-7">
+      <header>
+        <p className="transaction-eyebrow">Your personal workspace</p>
+        <h1 className="transaction-title">Account settings</h1>
+        <p className="transaction-description">
+          Manage your profile, email preferences, and account security.
         </p>
+      </header>
+      <Card className="settings-panel">
+        <div>
+          <span className="settings-section-icon">
+            <UserRound size={20} aria-hidden="true" />
+          </span>
+          <h2>Profile</h2>
+          <p className="settings-panel-description">
+            How your name appears across your workspace.
+          </p>
+          <p className="settings-email">
+            <span>Sign-in email</span>
+            {account.email}
+          </p>
+        </div>
         <IdentityForm
+          appearance="settings"
           fields={[{ ...nameField, value: account.name }]}
           endpoint="/auth/me"
           method="PATCH"
           submit="Save name"
           success="Name saved."
         />
-      </section>
-      <section className="space-y-4 rounded-lg border bg-card p-6">
-        <h2 className="text-lg font-semibold">Notification emails</h2>
-        <p className="text-sm text-muted-foreground">
-          Choose which operational updates to receive by email.
-        </p>
+      </Card>
+      <Card className="settings-panel">
+        <div>
+          <span className="settings-section-icon">
+            <Bell size={20} aria-hidden="true" />
+          </span>
+          <h2>Notification emails</h2>
+          <p className="settings-panel-description">
+            Choose which operational updates to receive by email.
+          </p>
+        </div>
         <NotificationPreferenceForm preferences={preferences} />
-      </section>
-      <section className="space-y-4 rounded-lg border bg-card p-6">
-        <h2 className="text-lg font-semibold">Change password</h2>
-        <p className="text-sm text-muted-foreground">
-          Changing your password signs you out on every device.
-        </p>
+      </Card>
+      <Card className="settings-panel">
+        <div>
+          <span className="settings-section-icon">
+            <ShieldCheck size={20} aria-hidden="true" />
+          </span>
+          <h2>Change password</h2>
+          <p className="settings-panel-description">
+            Changing your password signs you out on every device.
+          </p>
+        </div>
         <IdentityForm
+          appearance="settings"
           fields={[
             {
               ...passwordField,
@@ -59,7 +88,7 @@ export default async function AccountSettings() {
           submit="Change password"
           next="/login"
         />
-      </section>
+      </Card>
     </div>
   );
 }

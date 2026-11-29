@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { identityRequest } from "@/lib/identity";
 
 import type { Field } from "@/lib/identity-fields";
@@ -17,6 +19,7 @@ type FormProps = {
   next?: string;
   token?: string;
   success?: string;
+  appearance?: "settings";
 };
 
 export function IdentityForm({
@@ -27,9 +30,12 @@ export function IdentityForm({
   next,
   token,
   success,
+  appearance,
 }: FormProps) {
   const router = useRouter();
   const [feedback, setFeedback] = useState("");
+  const TextInput = appearance === "settings" ? Input : "input";
+  const SubmitButton = appearance === "settings" ? Button : "button";
   const rules = Object.fromEntries(
     fields.map((field) => {
       const minimum = field.minimum ?? 1;
@@ -111,7 +117,7 @@ export function IdentityForm({
                 ))}
               </select>
             ) : (
-              <input
+              <TextInput
                 {...register(field.name)}
                 id={id}
                 type={field.type ?? "text"}
@@ -119,7 +125,11 @@ export function IdentityForm({
                 placeholder={field.placeholder}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : undefined}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+                className={
+                  appearance === "settings"
+                    ? "min-h-11 w-full"
+                    : "min-h-11 w-full rounded-md border border-input bg-background px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+                }
               />
             )}
             {error && (
@@ -140,12 +150,17 @@ export function IdentityForm({
           {feedback}
         </p>
       )}
-      <button
-        className="min-h-11 w-full rounded-md bg-primary px-4 font-medium text-primary-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+      <SubmitButton
+        type="submit"
+        className={
+          appearance === "settings"
+            ? "transaction-button"
+            : "min-h-11 w-full rounded-md bg-primary px-4 font-medium text-primary-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+        }
         disabled={formState.isSubmitting}
       >
         {formState.isSubmitting ? "Please wait…" : submit}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

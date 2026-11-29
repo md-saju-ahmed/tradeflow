@@ -1,0 +1,103 @@
+.settings-page {
+  max-width: 1040px;
+}
+.settings-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 32px;
+  padding: 28px;
+  border: 1px solid #dbe6df;
+  border-radius: 16px;
+  background: white;
+  box-shadow: none;
+}
+.settings-panel h2 {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+}
+.settings-panel p {
+  overflow-wrap: anywhere;
+}
+.settings-section-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: #eaf4ee;
+  color: #176b54;
+}
+.settings-panel-description {
+  margin-top: 8px;
+  color: #56675e;
+  font-size: 14px;
+}
+.settings-email {
+  margin-top: 18px;
+  font-size: 14px;
+}
+.settings-email span {
+  display: block;
+  color: #56675e;
+  margin-bottom: 4px;
+}
+.settings-panel form {
+  min-width: 0;
+}
+.settings-preference-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 16px;
+}
+.settings-preference-row:first-child {
+  padding-top: 0;
+}
+.settings-preference-row + .settings-preference-row {
+  border-top: 1px solid #e3ebe6;
+}
+.settings-preference-row label {
+  line-height: 1.6;
+}
+.settings-preference-row [data-slot="switch"] {
+  flex-shrink: 0;
+}
+.settings-preference-row [data-slot="switch"][data-unchecked] {
+  background: #82988a;
+}
+.settings-preference-row [data-slot="switch-thumb"] {
+  background: white;
+}
+.settings-currency-note {
+  padding: 14px 16px;
+  border: 1px solid #dbe6df;
+  border-radius: 12px;
+  background: #f3faf6;
+  color: #56675e;
+  font-size: 14px;
+}
+.settings-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid #dbe6df;
+  border-radius: 100px;
+  background: #f3faf6;
+  color: #56675e;
+  font-size: 12px;
+  font-weight: 400;
+}
+.settings-panel .settings-form-feedback {
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .settings-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 20px;
+  }
+}
