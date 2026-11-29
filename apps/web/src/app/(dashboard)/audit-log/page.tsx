@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowUpRight, History, LockKeyhole, Search } from "lucide-react";
 import {
   AuditEntryDrawer,
   type AuditDetail,
@@ -7,12 +8,12 @@ import {
 } from "@/components/audit-entry-drawer";
 import { CatalogDenied } from "@/components/catalog-denied";
 import { InventoryPagination } from "@/components/inventory-filters";
-import {
-  reportButton,
-  ReportDateFields,
-  reportField,
-  ReportTable,
-} from "@/components/report-view";
+import { ReportDateFields, ReportTable } from "@/components/report-view";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { purchaseDate } from "@/lib/purchases";
 import { reportDateFilters } from "@/lib/reports";
@@ -83,44 +84,76 @@ export default async function AuditLog({
   const closeHref = pageQuery.size ? `${path}?${pageQuery}` : path;
 
   return (
-    <section className="space-y-5">
-      <h1 className="text-3xl font-semibold">Audit log</h1>
-      <form action={path} className="flex flex-wrap items-end gap-3">
-        {fields.map(({ name, label, placeholder }) => (
-          <label key={name} className="grid gap-1 text-sm">
-            {label}
-            <input
-              name={name}
-              placeholder={placeholder}
-              maxLength={120}
-              defaultValue={filters.get(name) ?? ""}
-              className={reportField}
-            />
-          </label>
-        ))}
-        <ReportDateFields filters={filters} />
-        <button type="submit" className={reportButton}>
-          Apply filters
-        </button>
-        {filters.size > 0 && (
-          <Link
-            href={path}
-            className="self-center text-sm text-primary underline"
-          >
-            Clear filters
-          </Link>
-        )}
-      </form>
+    <section className="audit-page space-y-7">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="transaction-eyebrow">Organization activity</p>
+          <h1 className="transaction-title">Audit log</h1>
+          <p className="transaction-description">
+            Trace changes across your workspace, from the person to the record.
+          </p>
+        </div>
+        <Badge variant="outline" className="audit-readonly">
+          <LockKeyhole aria-hidden="true" /> Read-only history
+        </Badge>
+      </header>
+      <Card className="audit-filter-card">
+        <div className="audit-panel-heading">
+          <Search size={18} aria-hidden="true" />
+          <h2>Find an event</h2>
+        </div>
+        <form key={filters.toString()} action={path} className="audit-filters">
+          {fields.map(({ name, label, placeholder }) => (
+            <div key={name} className="grid gap-2">
+              <Label htmlFor={`audit-${name}`}>{label}</Label>
+              <Input
+                id={`audit-${name}`}
+                name={name}
+                placeholder={placeholder}
+                maxLength={120}
+                defaultValue={filters.get(name) ?? ""}
+                className="min-h-11 w-full"
+              />
+            </div>
+          ))}
+          <ReportDateFields filters={filters} />
+          <div className="audit-filter-actions">
+            <Button
+              type="submit"
+              className="transaction-button transaction-primary"
+            >
+              Apply filters
+            </Button>
+            {filters.size > 0 && (
+              <Link href={path} className="transaction-back">
+                Clear filters
+              </Link>
+            )}
+          </div>
+        </form>
+      </Card>
       {invalidRange && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="audit-feedback text-sm text-destructive">
           The start date must be on or before the end date.
         </p>
       )}
       {detail?.status === 404 && (
-        <p className="text-sm text-muted-foreground">Audit entry not found.</p>
+        <p
+          role="status"
+          className="audit-feedback text-sm text-muted-foreground"
+        >
+          Audit entry not found.
+        </p>
       )}
       {history && (
         <>
+          <div className="audit-history-heading">
+            <div className="audit-panel-heading">
+              <History size={18} aria-hidden="true" />
+              <h2>Event history</h2>
+            </div>
+            <p>All times in UTC</p>
+          </div>
           <ReportTable
             label="Organization audit history"
             columns={["Time (UTC)", "Actor", "Action", "Entity", "Details"]}
@@ -136,7 +169,9 @@ export default async function AuditLog({
                   {purchaseDate.format(new Date(item.created_at))}
                 </time>,
                 item.actor,
-                item.action,
+                <Badge key="action" variant="outline" className="audit-action">
+                  {item.action}
+                </Badge>,
                 <div key="entity" className="whitespace-nowrap">
                   {item.entity_type.replaceAll("_", " ")}
                   <div className="font-mono text-xs text-muted-foreground">
@@ -147,10 +182,11 @@ export default async function AuditLog({
                   key="detail"
                   href={`${path}?${new URLSearchParams([...pageQuery, ["entry", item.id]])}`}
                   scroll={false}
-                  className="whitespace-nowrap text-primary underline"
+                  className="audit-detail-link"
                   aria-label={`View details for ${item.action}`}
                 >
                   View details
+                  <ArrowUpRight size={15} aria-hidden="true" />
                 </Link>,
               ],
             }))}
