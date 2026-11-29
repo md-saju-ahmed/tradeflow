@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { InventoryPagination } from "@/components/inventory-filters";
+import { Bell, PackageSearch, ShoppingBag, Truck, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { CatalogSelect } from "@/components/catalog-select";
+import "./notifications.css";
 import { MarkNotificationsRead } from "@/components/notification-controls";
 import { authenticatedGet } from "@/lib/current-account";
 import {
@@ -32,46 +37,94 @@ export default async function Notifications({
   if (response.status === 403) redirect("/onboarding");
   if (!response.ok) throw new Error("Unable to load notifications.");
   const inbox: Inbox = await response.json();
+  const icons = {
+    low_stock: PackageSearch,
+    purchase: Truck,
+    sale: ShoppingBag,
+    team: Users,
+  };
+  const pageLink = (number: number) => {
+    const query = new URLSearchParams(filters);
+    query.set("page", String(number));
+    return `/notifications?${query}`;
+  };
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold">Notifications</h1>
-          <p className="text-sm text-muted-foreground">
-            {inbox.unread_count} unread
+    <section
+      className="notifications-page space-y-7"
+      aria-labelledby="notifications-title"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-5">
+        <div>
+          <p className="notifications-eyebrow">Your workspace inbox</p>
+          <h1 id="notifications-title">Notifications</h1>
+          <p className="notifications-description">
+            Stay up to date with the work happening across your organization.
           </p>
+          <Badge className="notifications-count mt-4">
+            {inbox.unread_count} unread across your inbox
+          </Badge>
         </div>
         {inbox.unread_count > 0 && <MarkNotificationsRead />}
       </header>
-      <form action="/notifications" className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm">
-          Type
-          <select
+      <form
+        key={kind}
+        action="/notifications"
+        className="notifications-filters"
+        aria-label="Notification filters"
+      >
+        <label className="grid flex-1 gap-2 text-sm font-medium">
+          Notification type
+          <CatalogSelect
             name="kind"
+            label="Notification type"
             defaultValue={kind}
-            className="min-h-11 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">All notifications</option>
-            {Object.entries(notificationKinds).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "All notifications" },
+              ...Object.entries(notificationKinds).map(([value, label]) => ({
+                value,
+                label,
+              })),
+            ]}
+          />
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
-        >
+        <Button type="submit" className="notification-button">
           Apply filter
-        </button>
+        </Button>
+        {kind && (
+          <Button
+            variant="ghost"
+            className="notification-button"
+            render={<Link href="/notifications" />}
+          >
+            Clear filter
+          </Button>
+        )}
       </form>
       {inbox.items.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {kind
-            ? "No notifications match this filter."
-            : "No notifications yet."}
-        </p>
+        <Card className="notifications-empty">
+          <span className="notifications-empty-icon">
+            <Bell size={28} aria-hidden="true" />
+          </span>
+          <h2>
+            {kind
+              ? "No notifications match this filter."
+              : "No notifications yet."}
+          </h2>
+          <p>
+            {kind
+              ? "Choose another type to see more updates."
+              : "Updates from your team and daily operations will appear here."}
+          </p>
+          {kind && (
+            <Button
+              variant="outline"
+              className="notification-button"
+              render={<Link href="/notifications" />}
+            >
+              View all notifications
+            </Button>
+          )}
+        </Card>
       )}
       {(
         [
@@ -84,48 +137,86 @@ export default async function Notifications({
         );
         if (!notices.length) return null;
         return (
-          <section key={label} className="space-y-2">
-            <h2 className="text-xl font-semibold">{label}</h2>
-            <ul className="divide-y rounded-lg border bg-card px-4">
-              {notices.map((notice) => {
-                const href = notificationLink(notice);
-                return (
-                  <li
-                    key={notice.id}
-                    className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3"
-                  >
-                    <div className="min-w-0 space-y-1 break-words">
-                      <h3 className="font-medium">
-                        {href ? (
-                          <Link href={href} className="text-primary underline">
-                            {notice.title}
-                          </Link>
-                        ) : (
-                          notice.title
-                        )}
-                      </h3>
-                      <p className="text-sm">{notice.message}</p>
-                      <time
-                        dateTime={notice.created_at}
-                        className="text-sm text-muted-foreground"
-                      >
-                        {purchaseDate.format(new Date(notice.created_at))} UTC
-                      </time>
-                    </div>
-                    {!read && <MarkNotificationsRead id={notice.id} />}
-                  </li>
-                );
-              })}
-            </ul>
+          <section key={label} className="space-y-3">
+            <h2 className="flex items-center gap-2 text-lg font-medium">
+              {label}
+              <span className="text-sm font-normal text-muted-foreground">
+                ({notices.length} on this page)
+              </span>
+            </h2>
+            <Card className="notifications-list">
+              <ul>
+                {notices.map((notice) => {
+                  const href = notificationLink(notice);
+                  const Icon = icons[notice.kind];
+                  return (
+                    <li
+                      key={notice.id}
+                      className={`notification-row ${read ? "" : "notification-unread"}`}
+                    >
+                      <span className="notification-kind-icon">
+                        <Icon size={20} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-2 break-words">
+                        <Badge variant="outline" className="notification-kind">
+                          {notificationKinds[notice.kind]}
+                        </Badge>
+                        <h3 className="font-medium">
+                          {href ? (
+                            <Link
+                              href={href}
+                              className="notification-title-link"
+                            >
+                              {notice.title}
+                            </Link>
+                          ) : (
+                            notice.title
+                          )}
+                        </h3>
+                        <p className="text-sm">{notice.message}</p>
+                        <time
+                          dateTime={notice.created_at}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {purchaseDate.format(new Date(notice.created_at))} UTC
+                        </time>
+                      </div>
+                      {!read && <MarkNotificationsRead id={notice.id} />}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
           </section>
         );
       })}
-      <InventoryPagination
-        path="/notifications"
-        filters={filters}
-        page={page}
-        hasMore={inbox.has_more}
-      />
+      <footer className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
+        <p>25 notifications per page</p>
+        <nav
+          aria-label="Pagination"
+          className="flex flex-wrap items-center gap-3"
+        >
+          {page > 1 && (
+            <Button
+              variant="outline"
+              className="notification-button"
+              render={<Link href={pageLink(page - 1)} />}
+            >
+              Previous page
+            </Button>
+          )}
+          <span aria-current="page">Page {page}</span>
+          {inbox.has_more && (
+            <Button
+              variant="outline"
+              className="notification-button"
+              render={<Link href={pageLink(page + 1)} />}
+            >
+              Next page
+            </Button>
+          )}
+        </nav>
+      </footer>
     </section>
   );
 }

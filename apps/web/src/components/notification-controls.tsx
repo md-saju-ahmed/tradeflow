@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Check, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { identityRequest } from "@/lib/identity";
@@ -25,15 +27,17 @@ export function MarkNotificationsRead({ id }: { id?: string }) {
     }
   }
   return (
-    <div>
-      <button
+    <div className="notification-read-action">
+      <Button
         type="button"
         onClick={markRead}
         disabled={pending}
-        className="min-h-11 text-sm font-medium text-primary underline disabled:opacity-60"
+        variant="outline"
+        className="notification-button"
       >
+        {id ? <Check aria-hidden="true" /> : <CheckCheck aria-hidden="true" />}
         {pending ? "Saving…" : id ? "Mark as read" : "Mark all as read"}
-      </button>
+      </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
