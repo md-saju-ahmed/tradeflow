@@ -2,13 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { CatalogSelect } from "@/components/catalog-select";
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import { identityRequest } from "@/lib/identity";
 import type { Definition, Product } from "@/lib/catalog";
 
-const field =
-  "min-h-11 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-2 focus-visible:outline-primary";
-const button =
-  "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+const field = "catalog-control min-h-11 w-full";
+const button = "products-button";
 
 export function ProductEditor({
   product,
@@ -48,14 +60,11 @@ export function ProductEditor({
   }
 
   return (
-    <form
-      onSubmit={save}
-      className="max-w-xl space-y-5 rounded-lg border bg-card p-5"
-    >
+    <form onSubmit={save} className="catalog-editor space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5 text-sm font-medium">
           Product name
-          <input
+          <Input
             className={field}
             name="name"
             defaultValue={product?.name}
@@ -65,7 +74,7 @@ export function ProductEditor({
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           SKU
-          <input
+          <Input
             className={field}
             name="sku"
             defaultValue={product?.sku}
@@ -75,40 +84,35 @@ export function ProductEditor({
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Category
-          <select
-            className={field}
+          <CatalogSelect
             name="category_id"
-            aria-label="Category"
+            label="Category"
             defaultValue={product?.category_id ?? ""}
-          >
-            <option value="">Uncategorized</option>
-            {categories.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "Uncategorized" },
+              ...categories.map((item) => ({
+                value: item.id,
+                label: item.name,
+              })),
+            ]}
+          />
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Unit of measure
-          <select
-            className={field}
+          <CatalogSelect
             name="unit_id"
-            aria-label="Unit of measure"
+            label="Unit of measure"
             defaultValue={product?.unit_id ?? ""}
             required
-          >
-            <option value="">Select a unit</option>
-            {units.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "Select a unit" },
+              ...units.map((item) => ({ value: item.id, label: item.name })),
+            ]}
+          />
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Cost price
-          <input
+          <Input
             className={field}
             type="number"
             name="cost_price"
@@ -121,7 +125,7 @@ export function ProductEditor({
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Selling price
-          <input
+          <Input
             className={field}
             type="number"
             name="selling_price"
@@ -135,7 +139,7 @@ export function ProductEditor({
       </div>
       <label className="grid gap-1.5 text-sm font-medium">
         Description
-        <textarea
+        <Textarea
           className={field + " py-2"}
           name="description"
           defaultValue={product?.description}
@@ -148,9 +152,9 @@ export function ProductEditor({
           {error}
         </p>
       )}
-      <button type="submit" disabled={pending} className={button}>
+      <Button type="submit" disabled={pending} className={button}>
         {pending ? "Saving…" : "Save product"}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -160,17 +164,15 @@ export function ArchiveProduct({ id, name }: { id: string; name: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
+  const [open, setOpen] = useState(false);
+
   async function archive() {
-    if (
-      !window.confirm(
-        "Archive " + name + "? The product will remain available to view.",
-      )
-    )
-      return;
     setPending(true);
     setError("");
     try {
       await identityRequest("/products/" + id + "/archive", "POST");
+      setOpen(false);
+      setPending(false);
       router.refresh();
     } catch (error) {
       setError(
@@ -181,20 +183,42 @@ export function ArchiveProduct({ id, name }: { id: string; name: string }) {
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={archive}
-        className="min-h-11 rounded-md px-3 text-sm text-destructive underline focus-visible:outline-2 disabled:opacity-60"
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="outline"
+            className="products-button products-button-secondary"
+          />
+        }
       >
         Archive product
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="catalog-workspace">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Archive {name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            The product will remain available to view in your catalog and
+            history.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <Button
+            variant="destructive"
+            className="catalog-archive-confirm"
+            disabled={pending}
+            onClick={archive}
+          >
+            {pending ? "Archiving..." : "Archive product"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

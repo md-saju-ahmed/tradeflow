@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { PackageSearch, Plus, Search, Settings2 } from "lucide-react";
+import { CatalogSelect } from "@/components/catalog-select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { price, type ProductPage } from "@/lib/catalog";
 import { catalogDefinitions } from "@/lib/catalog-server";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
-
-const input =
-  "min-h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary";
 
 export default async function Products({
   searchParams,
@@ -47,144 +49,214 @@ export default async function Products({
     "Status",
   ];
   const pageLink = (number: number) => `/products?${filters}&page=${number}`;
+  const hasFilters = q || category || status !== "active";
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Products</h1>
+    <section className="products-page" aria-labelledby="products-title">
+      <header className="products-heading">
+        <div>
+          <p className="products-eyebrow">Your product catalog</p>
+          <h1 id="products-title">Products</h1>
+          <p className="products-description">
+            Keep your products, categories, and pricing in one place.
+          </p>
+        </div>
         {canManage && (
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="products-actions">
             <Link
-              className="text-sm text-primary underline"
+              className="products-button products-button-secondary"
               href="/products/categories"
             >
+              <Settings2 size={16} aria-hidden="true" />
               Catalog settings
             </Link>
-            <Link
-              className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
-              href="/products/new"
-            >
+            <Link className="products-button" href="/products/new">
+              <Plus size={16} aria-hidden="true" />
               New product
             </Link>
           </div>
         )}
       </header>
-      <form action="/products" className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm font-medium">
-          Search products
-          <input
-            className={input}
-            name="q"
-            defaultValue={q}
-            placeholder="Name or SKU"
-            maxLength={120}
-          />
-        </label>
-        <label className="grid gap-1 text-sm font-medium">
-          Category
-          <select
-            className={input}
-            name="category_id"
-            defaultValue={category}
-            aria-label="Category"
-          >
-            <option value="">All categories</option>
-            {categories.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm font-medium">
-          Status
-          <select
-            className={input}
-            name="status"
-            defaultValue={status}
-            aria-label="Status"
-          >
-            <option value="active">Active</option>
-            <option value="archived">Archived</option>
-            <option value="all">All statuses</option>
-          </select>
-        </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      <div className="products-panel">
+        <form
+          key={filters.toString()}
+          action="/products"
+          className="products-filters"
+          aria-label="Product filters"
         >
-          Apply filters
-        </button>
-        {(q || category || status !== "active") && (
-          <Link
-            href="/products"
-            className="self-center text-sm text-primary underline"
-          >
-            Clear filters
-          </Link>
-        )}
-      </form>
-      {result.items.length ? (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted">
-              <tr>
-                {columns.map((column) => (
-                  <th key={column} scope="col" className="px-4 py-3">
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {result.items.map((product) => (
-                <tr key={product.id}>
-                  <td className="px-4 py-3">{product.sku}</td>
-                  <th scope="row" className="px-4 py-3 font-medium">
-                    <Link
-                      href={"/products/" + product.id}
-                      className="text-primary underline"
-                    >
-                      {product.name}
-                    </Link>
-                  </th>
-                  <td className="px-4 py-3">
-                    {product.category ?? "Uncategorized"}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums">
-                    {price(product.selling_price, product.currency)}
-                  </td>
-                  {canManage && (
-                    <td className="px-4 py-3 tabular-nums">
-                      {product.cost_price === undefined
-                        ? "—"
-                        : price(product.cost_price, product.currency)}
-                    </td>
-                  )}
-                  <td className="px-4 py-3 capitalize">{product.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <label className="products-search">
+            Search products
+            <span className="products-field">
+              <Search size={18} aria-hidden="true" />
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder="Name or SKU"
+                maxLength={120}
+              />
+            </span>
+          </label>
+          <label>
+            Category
+            <span className="products-field">
+              <CatalogSelect
+                name="category_id"
+                label="Category"
+                defaultValue={category}
+                options={[
+                  { value: "", label: "All categories" },
+                  ...categories.map((entry) => ({
+                    value: entry.id,
+                    label: entry.name,
+                  })),
+                ]}
+              />
+            </span>
+          </label>
+          <label>
+            Status
+            <span className="products-field">
+              <CatalogSelect
+                name="status"
+                label="Status"
+                defaultValue={status}
+                options={[
+                  { value: "active", label: "Active" },
+                  { value: "archived", label: "Archived" },
+                  { value: "all", label: "All statuses" },
+                ]}
+              />
+            </span>
+          </label>
+          <Button type="submit" className="products-button">
+            Apply filters
+          </Button>
+          {hasFilters && (
+            <Link href="/products" className="products-text-link">
+              Clear filters
+            </Link>
+          )}
+        </form>
+        <div className="products-list-heading">
+          <h2>Product catalog</h2>
+          <p>
+            {result.items.length}{" "}
+            {result.items.length === 1 ? "product" : "products"} on this page
+          </p>
         </div>
-      ) : (
-        <p>No products match these filters.</p>
-      )}
-      {(page > 1 || result.has_more) && (
-        <nav aria-label="Pagination" className="flex gap-4 text-sm">
-          {page > 1 && (
-            <Link className="text-primary underline" href={pageLink(page - 1)}>
-              Previous page
-            </Link>
-          )}
-          <span>Page {page}</span>
-          {result.has_more && (
-            <Link className="text-primary underline" href={pageLink(page + 1)}>
-              Next page
-            </Link>
-          )}
-        </nav>
-      )}
+        {result.items.length ? (
+          <div
+            className="products-table-scroll"
+            role="region"
+            aria-label="Product list"
+            tabIndex={0}
+          >
+            <table className="products-table">
+              <caption className="sr-only">
+                Products matching the selected filters
+              </caption>
+              <thead>
+                <tr>
+                  {columns.map((column) => (
+                    <th
+                      key={column}
+                      scope="col"
+                      className={
+                        column.endsWith("price") ? "products-price" : undefined
+                      }
+                    >
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {result.items.map((product) => (
+                  <tr key={product.id}>
+                    <td className="products-sku">{product.sku}</td>
+                    <th scope="row" className="products-name">
+                      <Link href={"/products/" + product.id}>
+                        {product.name}
+                      </Link>
+                    </th>
+                    <td className="products-category">
+                      {product.category ?? "Uncategorized"}
+                    </td>
+                    <td className="products-price">
+                      {price(product.selling_price, product.currency)}
+                    </td>
+                    {canManage && (
+                      <td className="products-price">
+                        {product.cost_price === undefined
+                          ? "—"
+                          : price(product.cost_price, product.currency)}
+                      </td>
+                    )}
+                    <td>
+                      <Badge
+                        className={`products-status products-status-${product.status}`}
+                      >
+                        {product.status}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="products-empty">
+            <span className="products-empty-icon">
+              <PackageSearch size={28} aria-hidden="true" />
+            </span>
+            <h3>
+              {hasFilters || page > 1
+                ? "No products match these filters."
+                : "No active products yet."}
+            </h3>
+            <p>
+              {hasFilters || page > 1
+                ? "Try another search or adjust your category and status filters."
+                : "Your active products will appear here, ready for your next order."}
+            </p>
+            {hasFilters || page > 1 ? (
+              <Link
+                href="/products"
+                className="products-button products-button-secondary"
+              >
+                Clear filters
+              </Link>
+            ) : canManage ? (
+              <Link href="/products/new" className="products-button">
+                <Plus size={16} aria-hidden="true" />
+                New product
+              </Link>
+            ) : null}
+          </div>
+        )}
+        <footer className="products-footer">
+          <p>25 products per page</p>
+          <nav aria-label="Pagination">
+            {page > 1 && (
+              <Link
+                className="products-button products-button-secondary"
+                href={pageLink(page - 1)}
+              >
+                Previous page
+              </Link>
+            )}
+            <span aria-current="page">Page {page}</span>
+            {result.has_more && (
+              <Link
+                className="products-button products-button-secondary"
+                href={pageLink(page + 1)}
+              >
+                Next page
+              </Link>
+            )}
+          </nav>
+        </footer>
+      </div>
     </section>
   );
 }

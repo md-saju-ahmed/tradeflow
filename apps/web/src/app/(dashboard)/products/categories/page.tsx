@@ -13,11 +13,14 @@ export default async function Categories() {
     catalogDefinitions("units"),
   ]);
   return (
-    <div className="space-y-5">
-      <Link href="/products" className="text-sm text-primary underline">
+    <div className="catalog-route space-y-6">
+      <Link href="/products" className="products-text-link">
         Back to products
       </Link>
-      <h1 className="text-3xl font-semibold">Catalog settings</h1>
+      <h1 className="catalog-title">Catalog settings</h1>
+      <p className="products-description">
+        Organize your catalog with categories and units of measure.
+      </p>
       <div className="grid gap-5 lg:grid-cols-2">
         <CatalogDefinitions
           kind="categories"

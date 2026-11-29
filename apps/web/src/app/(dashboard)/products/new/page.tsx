@@ -13,17 +13,20 @@ export default async function NewProduct() {
     catalogDefinitions("units"),
   ]);
   return (
-    <section className="space-y-5">
-      <Link href="/products" className="text-sm text-primary underline">
+    <section className="catalog-route space-y-6">
+      <Link href="/products" className="products-text-link">
         Back to products
       </Link>
-      <h1 className="text-3xl font-semibold">New product</h1>
+      <h1 className="catalog-title">New product</h1>
+      <p className="products-description">
+        Add a product to your catalog. Prices use your organization currency.
+      </p>
       {units.length ? (
         <ProductEditor categories={categories} units={units} />
       ) : (
         <p>
           Add a{" "}
-          <Link href="/products/categories" className="text-primary underline">
+          <Link href="/products/categories" className="products-text-link">
             unit of measure
           </Link>{" "}
           before creating a product.

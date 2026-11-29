@@ -19,14 +19,15 @@ export default async function EditProduct({
     catalogDefinitions("units"),
   ]);
   return (
-    <section className="space-y-5">
-      <Link
-        href={"/products/" + product.id}
-        className="text-sm text-primary underline"
-      >
+    <section className="catalog-route space-y-6">
+      <Link href={"/products/" + product.id} className="products-text-link">
         Back to product
       </Link>
-      <h1 className="text-3xl font-semibold">Edit product</h1>
+      <h1 className="catalog-title">Edit product</h1>
+      <p className="products-description">
+        Update product details and pricing. Existing order history stays
+        unchanged.
+      </p>
       <ProductEditor product={product} categories={categories} units={units} />
     </section>
   );
