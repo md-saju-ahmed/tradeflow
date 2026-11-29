@@ -1,11 +1,11 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CatalogSelect } from "@/components/catalog-select";
+import { CatalogSelect } from "@/components/shared/catalog-select";
 import Link from "next/link";
-import { CatalogDenied } from "@/components/catalog-denied";
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import {
   purchaseAmount,
@@ -47,7 +47,7 @@ async function PurchaseOrdersContent({
     currentAccount(),
   ]);
   if (response.status === 403)
-    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+    return <PermissionDenied href="/dashboard" label="Back to dashboard" />;
   if (!response.ok) throw new Error("Unable to load purchase orders.");
   const { items, has_more }: { items: Purchase[]; has_more: boolean } =
     await response.json();
@@ -68,6 +68,8 @@ async function PurchaseOrdersContent({
           <Button
             className="transaction-button"
             render={<Link href="/purchase-orders/new" />}
+            nativeButton={false}
+            role="link"
           >
             New purchase order
           </Button>
@@ -107,6 +109,8 @@ async function PurchaseOrdersContent({
             variant="ghost"
             className="transaction-button"
             render={<Link href="/purchase-orders" />}
+            nativeButton={false}
+            role="link"
           >
             Clear filters
           </Button>
@@ -189,6 +193,8 @@ async function PurchaseOrdersContent({
               variant="outline"
               className="transaction-button"
               render={<Link href={pageLink(page - 1)} />}
+              nativeButton={false}
+              role="link"
             >
               Previous page
             </Button>
@@ -199,6 +205,8 @@ async function PurchaseOrdersContent({
               variant="outline"
               className="transaction-button"
               render={<Link href={pageLink(page + 1)} />}
+              nativeButton={false}
+              role="link"
             >
               Next page
             </Button>

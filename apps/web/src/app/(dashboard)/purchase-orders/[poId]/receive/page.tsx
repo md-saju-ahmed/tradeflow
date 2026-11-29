@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { StockBatchForm } from "@/components/stock-batch-form";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { StockBatchForm } from "@/components/orders/stock-batch-form";
 import { authenticatedGet } from "@/lib/current-account";
 import {
   purchaseDate,
@@ -16,7 +16,7 @@ export default async function ReceivePurchase({
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(poId)) notFound();
   const response = await authenticatedGet("/purchase-orders/" + poId);
   if (response.status === 403)
-    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+    return <PermissionDenied href="/dashboard" label="Back to dashboard" />;
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error("Unable to load purchase order.");
   const order: PurchaseDetail = await response.json();

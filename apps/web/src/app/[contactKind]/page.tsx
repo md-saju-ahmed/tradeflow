@@ -1,13 +1,13 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import Link from "next/link";
 import { Plus, ContactRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { CatalogSelect } from "@/components/catalog-select";
-import { ContactDenied } from "@/components/contact-denied";
+import { CatalogSelect } from "@/components/shared/catalog-select";
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { contactKind } from "@/lib/contact-server";
 import { contactKinds, type ContactSummary } from "@/lib/contacts";
 import { authenticatedGet } from "@/lib/current-account";
@@ -42,7 +42,10 @@ async function ContactsContent({
   const response = await authenticatedGet(
     `${path}?${filters}&offset=${(page - 1) * 25}`,
   );
-  if (response.status === 403) return <ContactDenied />;
+  if (response.status === 403)
+    return (
+      <PermissionDenied description="Your role does not have access to these contacts." />
+    );
   if (!response.ok) throw new Error("Unable to load contacts.");
   const { items, has_more }: { items: ContactSummary[]; has_more: boolean } =
     await response.json();
@@ -65,6 +68,8 @@ async function ContactsContent({
         <Button
           className="transaction-button"
           render={<Link href={path + "/new"} />}
+          nativeButton={false}
+          role="link"
         >
           <Plus aria-hidden="true" />
           New {contactKinds[kind].singular}
@@ -189,6 +194,8 @@ async function ContactsContent({
                   }
                 />
               }
+              nativeButton={false}
+              role="link"
             >
               {q || status !== "active" || page > 1
                 ? "Clear filters"
@@ -205,6 +212,8 @@ async function ContactsContent({
                   variant="outline"
                   className="transaction-button"
                   render={<Link href={`${path}?${filters}&page=${page - 1}`} />}
+                  nativeButton={false}
+                  role="link"
                 >
                   Previous page
                 </Button>
@@ -215,6 +224,8 @@ async function ContactsContent({
                   variant="outline"
                   className="transaction-button"
                   render={<Link href={`${path}?${filters}&page=${page + 1}`} />}
+                  nativeButton={false}
+                  role="link"
                 >
                   Next page
                 </Button>

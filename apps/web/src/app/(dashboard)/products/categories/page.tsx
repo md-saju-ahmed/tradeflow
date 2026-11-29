@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { CatalogDefinitions } from "@/components/catalog-definitions";
-import { CatalogDenied } from "@/components/catalog-denied";
+import { CatalogDefinitions } from "@/components/products/catalog-definitions";
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { catalogDefinitions } from "@/lib/catalog-server";
 import { currentAccount } from "@/lib/current-account";
 
 export default async function Categories() {
   const account = await currentAccount();
   if (account.role !== "owner" && account.role !== "manager")
-    return <CatalogDenied />;
+    return <PermissionDenied href="/products" label="Back to products" />;
   const [categories, units] = await Promise.all([
     catalogDefinitions("categories"),
     catalogDefinitions("units"),

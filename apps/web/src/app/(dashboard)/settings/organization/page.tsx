@@ -1,9 +1,9 @@
-import Link from "next/link";
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { notFound, redirect } from "next/navigation";
 import {
   OrganizationProfileForm,
   type OrganizationProfile,
-} from "@/components/organization-profile-form";
+} from "@/components/settings/organization-profile-form";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 
 export default async function OrganizationSettings() {
@@ -15,13 +15,7 @@ export default async function OrganizationSettings() {
   );
   if (result.status === 403) {
     return (
-      <section className="space-y-3">
-        <h1 className="text-2xl font-semibold">Permission denied</h1>
-        <p>Your role does not have access to organization settings.</p>
-        <Link href="/dashboard" className="transaction-back">
-          Back to dashboard
-        </Link>
-      </section>
+      <PermissionDenied description="Your role does not have access to organization settings." />
     );
   }
   if (result.status === 404) notFound();

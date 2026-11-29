@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { AuthEntry } from "@/components/auth-entry";
+import { AuthEntry } from "@/components/auth/auth-entry";
 import { Badge } from "@/components/ui/badge";
-import { IdentityForm } from "@/components/identity-form";
+import { IdentityForm } from "@/components/auth/identity-form";
 import { invitationToken, roleLabels } from "@/lib/identity";
 
 export default async function Invitation({

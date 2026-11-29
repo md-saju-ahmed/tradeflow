@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ContactDenied } from "@/components/contact-denied";
-import { ContactEditor } from "@/components/contact-editor";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { ContactEditor } from "@/components/contacts/contact-editor";
 import { contactKind, loadContact } from "@/lib/contact-server";
 import { contactKinds } from "@/lib/contacts";
 
@@ -11,7 +11,10 @@ export default async function EditContact({
   const { contactKind: value, contactId } = await params;
   const kind = contactKind(value);
   const contact = await loadContact(kind, contactId);
-  if (!contact) return <ContactDenied />;
+  if (!contact)
+    return (
+      <PermissionDenied description="Your role does not have access to these contacts." />
+    );
   if (contact.status === "archived") redirect("/" + kind + "/" + contact.id);
   return (
     <section className="contact-page transaction-page space-y-7">

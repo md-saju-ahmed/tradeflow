@@ -1,12 +1,12 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import Link from "next/link";
 import { Plus, Warehouse as WarehouseIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CatalogSelect } from "@/components/catalog-select";
+import { CatalogSelect } from "@/components/shared/catalog-select";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import type { Warehouse } from "@/lib/warehouses";
 
@@ -55,6 +55,8 @@ async function WarehousesContent({ searchParams }: PageProps<"/warehouses">) {
           <Button
             className="warehouse-button"
             render={<Link href="/warehouses/new" />}
+            nativeButton={false}
+            role="link"
           >
             <Plus aria-hidden="true" />
             New warehouse
@@ -174,6 +176,8 @@ async function WarehousesContent({ searchParams }: PageProps<"/warehouses">) {
                 variant="outline"
                 className="warehouse-button"
                 render={<Link href="/warehouses" />}
+                nativeButton={false}
+                role="link"
               >
                 Clear filters
               </Button>
@@ -182,6 +186,8 @@ async function WarehousesContent({ searchParams }: PageProps<"/warehouses">) {
                 <Button
                   className="warehouse-button"
                   render={<Link href="/warehouses/new" />}
+                  nativeButton={false}
+                  role="link"
                 >
                   New warehouse
                 </Button>
@@ -202,6 +208,8 @@ async function WarehousesContent({ searchParams }: PageProps<"/warehouses">) {
                 render={
                   <Link href={`/warehouses?${filters}&page=${page - 1}`} />
                 }
+                nativeButton={false}
+                role="link"
               >
                 Previous page
               </Button>
@@ -214,6 +222,8 @@ async function WarehousesContent({ searchParams }: PageProps<"/warehouses">) {
                 render={
                   <Link href={`/warehouses?${filters}&page=${page + 1}`} />
                 }
+                nativeButton={false}
+                role="link"
               >
                 Next page
               </Button>

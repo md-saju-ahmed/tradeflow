@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { OrderForm } from "@/components/order-form";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { OrderForm } from "@/components/orders/order-form";
 import { currentAccount } from "@/lib/current-account";
 import { activeEntries, stockOptions } from "@/lib/stock-options";
 
@@ -8,7 +8,10 @@ export default async function NewPurchaseOrder() {
   const { role, organization_currency: currency } = await currentAccount();
   if ((role !== "owner" && role !== "manager") || !currency)
     return (
-      <CatalogDenied href="/purchase-orders" label="Back to purchase orders" />
+      <PermissionDenied
+        href="/purchase-orders"
+        label="Back to purchase orders"
+      />
     );
   const [{ warehouses, products }, supplierEntries] = await Promise.all([
     stockOptions(),

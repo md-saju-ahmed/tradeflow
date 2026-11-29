@@ -1,4 +1,4 @@
-import { TransactionLayout } from "@/components/transaction-layout";
+import { TransactionLayout } from "@/components/shared/transaction-layout";
 import "./contacts.css";
 import type { ReactNode } from "react";
 import DashboardLayout from "../(dashboard)/layout";

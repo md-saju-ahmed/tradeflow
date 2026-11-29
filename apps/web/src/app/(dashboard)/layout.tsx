@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import ApplicationLoading from "@/components/application-loading";
-import { NotificationPreview } from "@/components/notification-preview";
-import { OrganizationSwitcher } from "@/components/organization-switcher";
+import ApplicationLoading from "@/components/shared/application-loading";
+import { NotificationPreview } from "@/components/notifications/notification-preview";
+import { OrganizationSwitcher } from "@/components/organizations/organization-switcher";
 import {
   WorkspaceFrame,
   type WorkspaceNavigationItem,
-} from "@/components/workspace-frame";
+} from "@/components/shared/workspace-frame";
 import {
   authenticatedGet,
   currentAccount,

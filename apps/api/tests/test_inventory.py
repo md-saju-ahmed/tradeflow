@@ -29,6 +29,8 @@ from app import (
 )
 from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
+from app.services import adjustments as adjustment_service
+from app.services import report_exports as export_service
 
 
 @pytest.fixture
@@ -431,7 +433,7 @@ def test_private_report_export_lifecycle_and_expiry(stock, monkeypatch) -> None:
     limited = report_exports.request_export(
         data, warehouse, actor, db, uuid4(), response
     )["id"]
-    monkeypatch.setattr(report_exports, "MAX_ROWS", 0)
+    monkeypatch.setattr(export_service, "MAX_ROWS", 0)
     report_exports.process_export(db)
     assert (
         "exceeds"
@@ -830,7 +832,7 @@ def test_adjustment_rolls_back_if_audit_write_fails(stock, monkeypatch) -> None:
     def fail_audit(*args, **kwargs):
         raise RuntimeError("Audit write failed")
 
-    monkeypatch.setattr(adjustments, "record_audit", fail_audit)
+    monkeypatch.setattr(adjustment_service, "record_audit", fail_audit)
     with pytest.raises(RuntimeError, match="Audit write failed"), db.begin_nested():
         adjustments.create_adjustment(
             data, tenant, {"id": values["actor"]}, db, uuid4()

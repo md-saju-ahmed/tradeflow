@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { AuthEntry } from "@/components/auth-entry";
-import { IdentityForm } from "@/components/identity-form";
+import { AuthEntry } from "@/components/auth/auth-entry";
+import { IdentityForm } from "@/components/auth/identity-form";
 import { confirmationField, passwordField } from "@/lib/identity-fields";
 
 export default async function ResetPassword({

@@ -1,1 +1,1 @@
-export { DashboardLoading as default } from "@/components/page-skeleton";
+export { DashboardLoading as default } from "@/components/shared/page-skeleton";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArchiveProduct } from "@/components/product-editor";
+import { ArchiveProduct } from "@/components/products/product-editor";
 import { price } from "@/lib/catalog";
 import { productDetails } from "@/lib/catalog-server";
 

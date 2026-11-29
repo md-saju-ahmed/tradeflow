@@ -1,6 +1,6 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, History, LockKeyhole, Search } from "lucide-react";
@@ -9,9 +9,12 @@ import {
   type AuditDetail,
   type AuditEntry,
 } from "@/components/audit-entry-drawer";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { InventoryPagination } from "@/components/inventory-filters";
-import { ReportDateFields, ReportTable } from "@/components/report-view";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { InventoryPagination } from "@/components/inventory/inventory-filters";
+import {
+  ReportDateFields,
+  ReportTable,
+} from "@/components/reports/report-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -45,7 +48,7 @@ async function AuditLogContent({ searchParams }: PageProps<"/audit-log">) {
   const { role } = await currentAccount();
   if (!role) redirect("/onboarding");
   if (role !== "owner")
-    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+    return <PermissionDenied href="/dashboard" label="Back to dashboard" />;
   const search = await searchParams;
   const filters = reportDateFilters({
     start: search.start ?? "",
@@ -78,7 +81,7 @@ async function AuditLogContent({ searchParams }: PageProps<"/audit-log">) {
       : null,
   ]);
   if (response?.status === 403 || detail?.status === 403)
-    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+    return <PermissionDenied href="/dashboard" label="Back to dashboard" />;
   if (
     (response && !response.ok) ||
     (detail && !detail.ok && detail.status !== 404)

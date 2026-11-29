@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { TransferForm } from "@/components/transfer-form";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { TransferForm } from "@/components/inventory/transfer-form";
 import { currentAccount } from "@/lib/current-account";
 import { stockOptions } from "@/lib/stock-options";
 
 export default async function NewTransfer() {
   const { role } = await currentAccount();
   if (role !== "owner" && role !== "manager" && role !== "warehouse_staff") {
-    return <CatalogDenied href="/inventory" label="Back to stock movements" />;
+    return (
+      <PermissionDenied href="/inventory" label="Back to stock movements" />
+    );
   }
   const { warehouses, products } = await stockOptions();
   return (

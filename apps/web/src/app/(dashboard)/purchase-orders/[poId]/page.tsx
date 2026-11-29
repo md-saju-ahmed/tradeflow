@@ -2,8 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { PurchaseActions } from "@/components/purchase-actions";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { PurchaseActions } from "@/components/purchases/purchase-actions";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { quantity } from "@/lib/inventory";
 import {
@@ -24,7 +24,7 @@ export default async function PurchaseOrder({
     currentAccount(),
   ]);
   if (response.status === 403)
-    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+    return <PermissionDenied href="/dashboard" label="Back to dashboard" />;
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error("Unable to load purchase order.");
   const order: PurchaseDetail = await response.json();
@@ -54,6 +54,8 @@ export default async function PurchaseOrder({
               <Button
                 className="transaction-button"
                 render={<Link href={`/purchase-orders/${order.id}/receive`} />}
+                nativeButton={false}
+                role="link"
               >
                 Receive goods
               </Button>

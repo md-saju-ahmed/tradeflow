@@ -1,5 +1,5 @@
 FROM ghcr.io/astral-sh/uv:0.13.6 AS uv
-FROM python:3.13-slim-bookworm
+FROM python:3.13-slim-bookworm AS base
 WORKDIR /app
 ENV UV_PYTHON_DOWNLOADS=never PATH="/app/.venv/bin:$PATH"
 
@@ -14,5 +14,12 @@ COPY app ./app
 COPY alembic.ini ./
 COPY migrations ./migrations
 
+FROM base AS test
+RUN uv sync --locked
+COPY tests ./tests
+USER 10001
+CMD ["pytest", "-q", "-p", "no:cacheprovider"]
+
+FROM base AS runtime
 USER 10001
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0"]

@@ -1,12 +1,13 @@
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { Suspense } from "react";
-import { FormLoading } from "@/components/page-skeleton";
+import { FormLoading } from "@/components/shared/page-skeleton";
 import Link from "next/link";
 import { ArrowLeft, Mail, Send, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { IdentityForm } from "@/components/identity-form";
-import { RevokeInvitation } from "@/components/revoke-invitation";
-import { TeamPagination, teamPage } from "@/components/team-pagination";
+import { IdentityForm } from "@/components/auth/identity-form";
+import { RevokeInvitation } from "@/components/team/revoke-invitation";
+import { TeamPagination, teamPage } from "@/components/team/team-pagination";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { roleLabels } from "@/lib/identity";
 import { emailField } from "@/lib/identity-fields";
@@ -33,15 +34,7 @@ async function InviteTeamContent({ searchParams }: PageProps<"/team/invite">) {
   const response = await authenticatedGet(
     `/invitations?offset=${(page - 1) * 25}`,
   );
-  if (response.status === 403)
-    return (
-      <section className="space-y-3">
-        <h1 className="text-2xl font-semibold">Permission denied</h1>
-        <Link className="transaction-back" href="/dashboard">
-          Back to dashboard
-        </Link>
-      </section>
-    );
+  if (response.status === 403) return <PermissionDenied />;
   if (!response.ok) throw new Error("Unable to load invitations.");
   const result: { items: Invitation[]; has_more: boolean } =
     await response.json();

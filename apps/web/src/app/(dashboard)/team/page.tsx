@@ -1,11 +1,12 @@
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import Link from "next/link";
 import { UserPlus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MemberControls } from "@/components/member-controls";
-import { TeamPagination, teamPage } from "@/components/team-pagination";
+import { MemberControls } from "@/components/team/member-controls";
+import { TeamPagination, teamPage } from "@/components/team/team-pagination";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { roleLabels } from "@/lib/identity";
 
@@ -30,15 +31,7 @@ async function TeamContent({ searchParams }: PageProps<"/team">) {
   const page = teamPage((await searchParams).page);
   const account = await currentAccount();
   const response = await authenticatedGet(`/members?offset=${(page - 1) * 25}`);
-  if (response.status === 403)
-    return (
-      <section className="space-y-3">
-        <h1 className="text-2xl font-semibold">Permission denied</h1>
-        <Link className="transaction-back" href="/dashboard">
-          Back to dashboard
-        </Link>
-      </section>
-    );
+  if (response.status === 403) return <PermissionDenied />;
   if (!response.ok) throw new Error("Unable to load the team.");
   const result: { items: Member[]; has_more: boolean } = await response.json();
   return (
@@ -55,6 +48,7 @@ async function TeamContent({ searchParams }: PageProps<"/team">) {
           render={<Link href="/team/invite" />}
           nativeButton={false}
           className="transaction-button transaction-primary"
+          role="link"
         >
           <UserPlus size={16} aria-hidden="true" />
           Invite member
