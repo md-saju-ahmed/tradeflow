@@ -116,6 +116,7 @@ export function IdentityForm({
                 id={id}
                 type={field.type ?? "text"}
                 autoComplete={field.autoComplete}
+                placeholder={field.placeholder}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : undefined}
                 className="min-h-11 w-full rounded-md border border-input bg-background px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"

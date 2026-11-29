@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AuthPanel } from "@/components/auth-panel";
+import { AuthEntry } from "@/components/auth-entry";
 import { IdentityForm } from "@/components/identity-form";
 import { emailField, passwordField } from "@/lib/identity-fields";
 import { invitationToken } from "@/lib/identity";
@@ -7,11 +7,19 @@ import { invitationToken } from "@/lib/identity";
 export default async function Login({ searchParams }: PageProps<"/login">) {
   const token = invitationToken((await searchParams).invite);
   return (
-    <AuthPanel title="Log in">
+    <AuthEntry
+      title="Log in"
+      description="Welcome back. Pick up where your team left off."
+    >
       <IdentityForm
         fields={[
-          emailField,
-          { ...passwordField, minimum: 1, autoComplete: "current-password" },
+          { ...emailField, placeholder: "you@example.com" },
+          {
+            ...passwordField,
+            minimum: 1,
+            autoComplete: "current-password",
+            placeholder: "Enter your password",
+          },
         ]}
         endpoint="/auth/login"
         submit="Log in"
@@ -23,6 +31,6 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
           Create an account
         </Link>
       </nav>
-    </AuthPanel>
+    </AuthEntry>
   );
 }
