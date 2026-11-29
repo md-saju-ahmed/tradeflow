@@ -18,7 +18,7 @@ export default async function OrganizationSettings() {
       <section className="space-y-3">
         <h1 className="text-2xl font-semibold">Permission denied</h1>
         <p>Your role does not have access to organization settings.</p>
-        <Link href="/dashboard" className="text-primary underline">
+        <Link href="/dashboard" className="transaction-back">
           Back to dashboard
         </Link>
       </section>
@@ -28,8 +28,14 @@ export default async function OrganizationSettings() {
   if (!result.ok) throw new Error("Unable to load organization settings.");
   const profile: OrganizationProfile = await result.json();
   return (
-    <section className="max-w-lg space-y-5">
-      <h1 className="text-3xl font-semibold">Organization settings</h1>
+    <section className="settings-page transaction-page space-y-7">
+      <header>
+        <p className="transaction-eyebrow">Your organization</p>
+        <h1 className="transaction-title">Organization settings</h1>
+        <p className="transaction-description">
+          Keep your business profile and billing details up to date.
+        </p>
+      </header>
       <OrganizationProfileForm
         key={account.organization_id}
         id={account.organization_id}
