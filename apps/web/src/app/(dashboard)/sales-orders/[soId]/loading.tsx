@@ -1,1 +1,1 @@
-export { DetailLoading as default } from "@/components/page-skeleton";
+export { DetailLoading as default } from "@/components/shared/page-skeleton";

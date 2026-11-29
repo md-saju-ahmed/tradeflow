@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AuthEntry } from "@/components/auth-entry";
-import { IdentityForm } from "@/components/identity-form";
+import { AuthEntry } from "@/components/auth/auth-entry";
+import { IdentityForm } from "@/components/auth/identity-form";
 import { emailField, passwordField } from "@/lib/identity-fields";
 import { invitationToken } from "@/lib/identity";
 import { optionalCurrentAccount } from "@/lib/current-account";

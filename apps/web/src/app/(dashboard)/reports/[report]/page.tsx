@@ -1,21 +1,21 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { DetailLoading } from "@/components/page-skeleton";
+import { DetailLoading } from "@/components/shared/page-skeleton";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { CatalogSelect } from "@/components/catalog-select";
+import { CatalogSelect } from "@/components/shared/catalog-select";
 import { notFound } from "next/navigation";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { InventoryPagination } from "@/components/inventory-filters";
-import { ReportExport } from "@/components/report-export";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { InventoryPagination } from "@/components/inventory/inventory-filters";
+import { ReportExport } from "@/components/reports/report-export";
 import {
   ReportDateFields,
   reportField,
   ReportTable,
-} from "@/components/report-view";
-import { StockThresholdForm } from "@/components/stock-threshold-form";
+} from "@/components/reports/report-view";
+import { StockThresholdForm } from "@/components/inventory/stock-threshold-form";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { quantity } from "@/lib/inventory";
 import { purchaseAmount, purchaseDate, purchaseNumber } from "@/lib/purchases";
@@ -272,13 +272,13 @@ async function ReportContent({
   const { role } = await currentAccount();
   const manage = role === "owner" || role === "manager";
   if (!manage && !(role === "warehouse_staff" && lowStock))
-    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+    return <PermissionDenied href="/dashboard" label="Back to dashboard" />;
   const [response, options] = await Promise.all([
     financial && invalidRange ? null : authenticatedGet(`${path}?${query}`),
     lowStock && manage ? stockOptions() : null,
   ]);
   if (response?.status === 403)
-    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+    return <PermissionDenied href="/dashboard" label="Back to dashboard" />;
   if (response && !response.ok) throw new Error("Unable to load the report.");
   const data: ReportData | null = response ? await response.json() : null;
 
@@ -352,6 +352,8 @@ async function ReportContent({
           variant="ghost"
           className="transaction-button"
           render={<Link href={financial ? `${path}?start=&end=` : path} />}
+          nativeButton={false}
+          role="link"
         >
           {financial ? "All dates" : "Clear filters"}
         </Button>

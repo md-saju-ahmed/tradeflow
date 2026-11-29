@@ -1,1 +1,1 @@
-export { default } from "@/components/application-loading";
+export { default } from "@/components/shared/application-loading";

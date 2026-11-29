@@ -1,14 +1,14 @@
 import { BarChart3, ShoppingBag, Warehouse, PackageSearch } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { CatalogDenied } from "@/components/catalog-denied";
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { currentAccount } from "@/lib/current-account";
 import { reportNames } from "@/lib/reports";
 
 export default async function Reports() {
   const { role } = await currentAccount();
   if (role !== "owner" && role !== "manager")
-    return <CatalogDenied href="/dashboard" label="Back to dashboard" />;
+    return <PermissionDenied href="/dashboard" label="Back to dashboard" />;
   const details = {
     sales: {
       icon: BarChart3,

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ContactDenied } from "@/components/contact-denied";
-import { ContactEditor } from "@/components/contact-editor";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { ContactEditor } from "@/components/contacts/contact-editor";
 import { contactKind } from "@/lib/contact-server";
 import { contactKinds } from "@/lib/contacts";
 import { currentAccount } from "@/lib/current-account";
@@ -15,7 +15,9 @@ export default async function NewContact({
     role !== "manager" &&
     !(kind === "customers" && role === "sales_staff")
   )
-    return <ContactDenied />;
+    return (
+      <PermissionDenied description="Your role does not have access to these contacts." />
+    );
   return (
     <section className="contact-page transaction-page space-y-7">
       <Link href={"/" + kind} className="transaction-back">

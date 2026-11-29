@@ -1,4 +1,4 @@
-import { ErrorScreen } from "@/components/error-screen";
+import { ErrorScreen } from "@/components/shared/error-screen";
 
 export default function NotFound() {
   return <ErrorScreen notFound />;

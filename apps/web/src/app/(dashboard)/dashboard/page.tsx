@@ -1,6 +1,6 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { DashboardLoading } from "@/components/page-skeleton";
+import { DashboardLoading } from "@/components/shared/page-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import localFont from "next/font/local";
@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import "./dashboard.css";
-import { ReportDateFields } from "@/components/report-view";
+import { ReportDateFields } from "@/components/reports/report-view";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { purchaseAmount, purchaseDate } from "@/lib/purchases";
 import {
@@ -181,7 +181,7 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
           <p className="overview-eyebrow">Your connected workspace</p>
           <h1 id="dashboard-title">Dashboard</h1>
           <p className="overview-welcome">
-            Welcome, {name}. Here?s your operation at a glance.
+            Welcome, {name}. Here&apos;s your operation at a glance.
           </p>
         </div>
         <div className="overview-actions">

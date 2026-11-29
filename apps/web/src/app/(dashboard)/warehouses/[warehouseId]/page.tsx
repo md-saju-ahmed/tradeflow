@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DeactivateWarehouse } from "@/components/deactivate-warehouse";
+import { DeactivateWarehouse } from "@/components/warehouses/deactivate-warehouse";
 import { currentAccount } from "@/lib/current-account";
 import { warehouseDetails } from "@/lib/warehouses";
 

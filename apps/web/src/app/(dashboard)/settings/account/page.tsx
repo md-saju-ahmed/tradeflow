@@ -1,7 +1,7 @@
 import { UserRound, Bell, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { IdentityForm } from "@/components/identity-form";
-import { NotificationPreferenceForm } from "@/components/notification-controls";
+import { IdentityForm } from "@/components/auth/identity-form";
+import { NotificationPreferenceForm } from "@/components/notifications/notification-controls";
 import {
   confirmationField,
   nameField,

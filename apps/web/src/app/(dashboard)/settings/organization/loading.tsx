@@ -1,1 +1,1 @@
-export { FormLoading as default } from "@/components/page-skeleton";
+export { FormLoading as default } from "@/components/shared/page-skeleton";

@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tradeflow
+      POSTGRES_DB: tradeflow_test
+      POSTGRES_PASSWORD: test-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tradeflow -d tradeflow_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api-tests:
+    build:
+      context: ./apps/api
+      target: test
+    environment:
+      DATABASE_URL: postgresql+psycopg://tradeflow:test-only@postgres:5432/tradeflow_test
+      INVENTORY_TEST_DATABASE_URL: postgresql+psycopg://tradeflow:test-only@postgres:5432/tradeflow_test
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["/bin/sh", "-c", "alembic upgrade head && pytest -q -p no:cacheprovider"]

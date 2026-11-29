@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { ContactDenied } from "@/components/contact-denied";
-import { ArchiveContact } from "@/components/contact-editor";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { ArchiveContact } from "@/components/contacts/contact-editor";
 import { contactKind, loadContact } from "@/lib/contact-server";
 import { contactKinds } from "@/lib/contacts";
 
@@ -12,7 +12,10 @@ export default async function ContactDetail({
   const { contactKind: value, contactId } = await params;
   const kind = contactKind(value);
   const contact = await loadContact(kind, contactId);
-  if (!contact) return <ContactDenied />;
+  if (!contact)
+    return (
+      <PermissionDenied description="Your role does not have access to these contacts." />
+    );
   const fields = [
     ["Status", contact.status === "active" ? "Active" : "Archived"],
     ["Contact person", contact.contact_person],
@@ -36,6 +39,8 @@ export default async function ContactDetail({
               variant="outline"
               className="transaction-button"
               render={<Link href={"/" + kind + "/" + contact.id + "/edit"} />}
+              nativeButton={false}
+              role="link"
             >
               Edit {contactKinds[kind].singular}
             </Button>

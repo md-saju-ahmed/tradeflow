@@ -1,11 +1,11 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { InvoiceDenied } from "@/components/invoice-denied";
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { authenticatedGet } from "@/lib/current-account";
 import {
   invoiceNumber,
@@ -37,7 +37,10 @@ async function InvoicesContent({ searchParams }: PageProps<"/invoices">) {
     offset: String((page - 1) * 25),
   });
   const response = await authenticatedGet("/invoices?" + filters);
-  if (response.status === 403) return <InvoiceDenied />;
+  if (response.status === 403)
+    return (
+      <PermissionDenied description="Your role does not have access to invoices." />
+    );
   if (!response.ok) throw new Error("Unable to load invoices.");
   const { items, has_more }: { items: InvoiceListItem[]; has_more: boolean } =
     await response.json();
@@ -75,6 +78,8 @@ async function InvoicesContent({ searchParams }: PageProps<"/invoices">) {
             variant="ghost"
             className="transaction-button"
             render={<Link href="/invoices" />}
+            nativeButton={false}
+            role="link"
           >
             Clear filters
           </Button>
@@ -154,6 +159,8 @@ async function InvoicesContent({ searchParams }: PageProps<"/invoices">) {
               variant="outline"
               className="transaction-button"
               render={<Link href={link(page - 1)} />}
+              nativeButton={false}
+              role="link"
             >
               Previous page
             </Button>
@@ -164,6 +171,8 @@ async function InvoicesContent({ searchParams }: PageProps<"/invoices">) {
               variant="outline"
               className="transaction-button"
               render={<Link href={link(page + 1)} />}
+              nativeButton={false}
+              role="link"
             >
               Next page
             </Button>

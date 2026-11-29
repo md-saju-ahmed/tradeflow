@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import {
   InventoryFilters,
   InventoryPagination,
   inventoryFilters,
-} from "@/components/inventory-filters";
+} from "@/components/inventory/inventory-filters";
 import { authenticatedGet } from "@/lib/current-account";
 import { quantity, type Balance, type InventoryPage } from "@/lib/inventory";
 

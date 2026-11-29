@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { WarehouseForm } from "@/components/warehouse-form";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { WarehouseForm } from "@/components/warehouses/warehouse-form";
 import { currentAccount } from "@/lib/current-account";
 
 export default async function NewWarehouse() {
   const { role } = await currentAccount();
   if (role !== "owner" && role !== "manager")
-    return <CatalogDenied href="/warehouses" label="Back to warehouses" />;
+    return <PermissionDenied href="/warehouses" label="Back to warehouses" />;
   return (
     <section className="space-y-5">
       <Link

@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { AuthEntry } from "@/components/auth-entry";
-import { IdentityForm } from "@/components/identity-form";
-import { OrganizationSwitcher } from "@/components/organization-switcher";
+import { AuthEntry } from "@/components/auth/auth-entry";
+import { IdentityForm } from "@/components/auth/identity-form";
+import { OrganizationSwitcher } from "@/components/organizations/organization-switcher";
 import { currentAccount, organizationChoices } from "@/lib/current-account";
-import { SignOut } from "@/components/sign-out";
+import { SignOut } from "@/components/auth/sign-out";
 
 export default async function Onboarding() {
   const account = await currentAccount();

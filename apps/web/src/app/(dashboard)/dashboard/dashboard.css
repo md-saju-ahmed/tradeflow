@@ -125,8 +125,8 @@
 }
 .dashboard-overview a:focus-visible,
 .dashboard-overview button:focus-visible {
-  outline: 3px solid var(--brand-green);
-  outline-offset: 4px;
+  outline: 2px solid var(--brand-focus);
+  outline-offset: 3px;
 }
 .overview-date-form input:focus-visible {
   outline: none;

@@ -1,15 +1,15 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bell, PackageSearch, ShoppingBag, Truck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { CatalogSelect } from "@/components/catalog-select";
+import { CatalogSelect } from "@/components/shared/catalog-select";
 import "./notifications.css";
-import { MarkNotificationsRead } from "@/components/notification-controls";
+import { MarkNotificationsRead } from "@/components/notifications/notification-controls";
 import { authenticatedGet } from "@/lib/current-account";
 import {
   notificationKinds,
@@ -109,6 +109,8 @@ async function NotificationsContent({
             variant="ghost"
             className="notification-button"
             render={<Link href="/notifications" />}
+            nativeButton={false}
+            role="link"
           >
             Clear filter
           </Button>
@@ -134,6 +136,8 @@ async function NotificationsContent({
               variant="outline"
               className="notification-button"
               render={<Link href="/notifications" />}
+              nativeButton={false}
+              role="link"
             >
               View all notifications
             </Button>
@@ -215,6 +219,8 @@ async function NotificationsContent({
               variant="outline"
               className="notification-button"
               render={<Link href={pageLink(page - 1)} />}
+              nativeButton={false}
+              role="link"
             >
               Previous page
             </Button>
@@ -225,6 +231,8 @@ async function NotificationsContent({
               variant="outline"
               className="notification-button"
               render={<Link href={pageLink(page + 1)} />}
+              nativeButton={false}
+              role="link"
             >
               Next page
             </Button>

@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { OrderForm } from "@/components/order-form";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { OrderForm } from "@/components/orders/order-form";
 import { currentAccount } from "@/lib/current-account";
 import { activeEntries, stockOptions } from "@/lib/stock-options";
 
 export default async function NewSalesOrder() {
   const { role, organization_currency: currency } = await currentAccount();
   if (!currency || role === "warehouse_staff")
-    return <CatalogDenied href="/sales-orders" label="Back to sales orders" />;
+    return (
+      <PermissionDenied href="/sales-orders" label="Back to sales orders" />
+    );
   const [{ warehouses, products }, customers] = await Promise.all([
     stockOptions(),
     activeEntries("/customers"),

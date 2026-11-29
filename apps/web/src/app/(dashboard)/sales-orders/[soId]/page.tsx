@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SalesAction } from "@/components/sales-action";
+import { SalesAction } from "@/components/sales/sales-action";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { quantity } from "@/lib/inventory";
 import { purchaseAmount, purchaseDate } from "@/lib/purchases";
@@ -48,6 +48,8 @@ export default async function SalesOrder({
             <Button
               className="transaction-button"
               render={<Link href={`/invoices/${order.active_invoice_id}`} />}
+              nativeButton={false}
+              role="link"
             >
               View invoice
             </Button>
@@ -65,6 +67,8 @@ export default async function SalesOrder({
               <Button
                 className="transaction-button"
                 render={<Link href={`/sales-orders/${order.id}/fulfill`} />}
+                nativeButton={false}
+                role="link"
               >
                 Fulfill order
               </Button>

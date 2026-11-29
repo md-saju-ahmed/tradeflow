@@ -1,8 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { InvoiceActions } from "@/components/invoice-actions";
-import { InvoiceDenied } from "@/components/invoice-denied";
+import { InvoiceActions } from "@/components/invoices/invoice-actions";
+import { PermissionDenied } from "@/components/shared/permission-denied";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { quantity } from "@/lib/inventory";
 import {
@@ -23,7 +23,10 @@ export default async function Invoice({
     authenticatedGet("/invoices/" + invoiceId),
     currentAccount(),
   ]);
-  if (response.status === 403) return <InvoiceDenied />;
+  if (response.status === 403)
+    return (
+      <PermissionDenied description="Your role does not have access to invoices." />
+    );
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error("Unable to load the invoice.");
   const invoice: InvoiceDetail = await response.json();

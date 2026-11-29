@@ -1,1 +1,1 @@
-export { ListLoading as default } from "@/components/page-skeleton";
+export { ListLoading as default } from "@/components/shared/page-skeleton";

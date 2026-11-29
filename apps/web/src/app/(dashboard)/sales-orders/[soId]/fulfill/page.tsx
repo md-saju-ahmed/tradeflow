@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CatalogDenied } from "@/components/catalog-denied";
-import { StockBatchForm } from "@/components/stock-batch-form";
+import { PermissionDenied } from "@/components/shared/permission-denied";
+import { StockBatchForm } from "@/components/orders/stock-batch-form";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { salesNumber, type SaleDetail } from "@/lib/sales";
 
@@ -12,7 +12,9 @@ export default async function FulfillOrder({
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(soId)) notFound();
   const { role } = await currentAccount();
   if (role === "sales_staff" || !role)
-    return <CatalogDenied href="/sales-orders" label="Back to sales orders" />;
+    return (
+      <PermissionDenied href="/sales-orders" label="Back to sales orders" />
+    );
   const response = await authenticatedGet("/sales-orders/" + soId);
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error("Unable to load sales order.");

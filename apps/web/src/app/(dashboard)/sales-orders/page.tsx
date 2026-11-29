@@ -1,9 +1,9 @@
 import Form from "next/form";
 import { Suspense } from "react";
-import { ListLoading } from "@/components/page-skeleton";
+import { ListLoading } from "@/components/shared/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CatalogSelect } from "@/components/catalog-select";
+import { CatalogSelect } from "@/components/shared/catalog-select";
 import Link from "next/link";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { purchaseAmount, purchaseDate } from "@/lib/purchases";
@@ -59,6 +59,8 @@ async function SalesOrdersContent({
           <Button
             className="transaction-button"
             render={<Link href="/sales-orders/new" />}
+            nativeButton={false}
+            role="link"
           >
             New sales order
           </Button>
@@ -92,6 +94,8 @@ async function SalesOrdersContent({
             variant="ghost"
             className="transaction-button"
             render={<Link href="/sales-orders" />}
+            nativeButton={false}
+            role="link"
           >
             Clear filters
           </Button>
@@ -174,6 +178,8 @@ async function SalesOrdersContent({
               variant="outline"
               className="transaction-button"
               render={<Link href={link(page - 1)} />}
+              nativeButton={false}
+              role="link"
             >
               Previous page
             </Button>
@@ -184,6 +190,8 @@ async function SalesOrdersContent({
               variant="outline"
               className="transaction-button"
               render={<Link href={link(page + 1)} />}
+              nativeButton={false}
+              role="link"
             >
               Next page
             </Button>

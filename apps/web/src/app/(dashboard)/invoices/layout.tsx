@@ -1,1 +1,1 @@
-export { TransactionLayout as default } from "@/components/transaction-layout";
+export { TransactionLayout as default } from "@/components/shared/transaction-layout";
