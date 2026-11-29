@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { NotificationPreview } from "@/components/notification-preview";
 import { OrganizationSwitcher } from "@/components/organization-switcher";
 import { SignOut } from "@/components/sign-out";
+import { WorkspaceFrame } from "@/components/workspace-frame";
 import {
   authenticatedGet,
   currentAccount,
@@ -25,7 +26,7 @@ export default async function DashboardLayout({
   ]);
   const inbox: Inbox | null = response.ok ? await response.json() : null;
   return (
-    <div className="mx-auto min-h-screen max-w-7xl md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+    <WorkspaceFrame>
       <aside className="border-b bg-card px-6 py-5 md:border-r md:border-b-0">
         <Link href="/dashboard" className="font-semibold text-primary">
           TradeFlow
@@ -91,6 +92,6 @@ export default async function DashboardLayout({
         </header>
         <main className="px-6 py-8">{children}</main>
       </div>
-    </div>
+    </WorkspaceFrame>
   );
 }

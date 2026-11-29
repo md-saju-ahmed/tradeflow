@@ -1,0 +1,13 @@
+.workspace-shell:has(.error-screen) {
+  display: block;
+  max-width: none;
+}
+
+.workspace-shell:has(.error-screen) > aside,
+.workspace-shell:has(.error-screen) > div > header {
+  display: none;
+}
+
+.workspace-shell:has(.error-screen) > div > main {
+  padding: 0;
+}
