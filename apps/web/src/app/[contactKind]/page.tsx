@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { Plus, ContactRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { CatalogSelect } from "@/components/catalog-select";
 import { ContactDenied } from "@/components/contact-denied";
 import { contactKind } from "@/lib/contact-server";
 import { contactKinds, type ContactSummary } from "@/lib/contacts";
 import { authenticatedGet } from "@/lib/current-account";
-
-const input =
-  "min-h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary";
 
 export default async function Contacts({
   params,
@@ -33,107 +35,182 @@ export default async function Contacts({
   const { items, has_more }: { items: ContactSummary[]; has_more: boolean } =
     await response.json();
   return (
-    <section className="space-y-5">
+    <section className="contact-page transaction-page space-y-7">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">{contactKinds[kind].title}</h1>
-        <Link
-          href={path + "/new"}
-          className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
-        >
-          New {contactKinds[kind].singular}
-        </Link>
-      </header>
-      <form action={path} className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm font-medium">
-          Search {kind}
-          <input className={input} name="q" defaultValue={q} maxLength={120} />
-        </label>
-        <label className="grid gap-1 text-sm font-medium">
-          Status
-          <select
-            aria-label="Status"
-            className={input}
-            name="status"
-            defaultValue={status}
-          >
-            <option value="active">Active</option>
-            <option value="archived">Archived</option>
-            <option value="all">All statuses</option>
-          </select>
-        </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          Apply filters
-        </button>
-        {(q || status !== "active") && (
-          <Link
-            href={path}
-            className="self-center text-sm text-primary underline"
-          >
-            Clear filters
-          </Link>
-        )}
-      </form>
-      {items.length ? (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted">
-              <tr>
-                {["Name", "Contact person", "Email", "Phone", "Status"].map(
-                  (label) => (
-                    <th key={label} scope="col" className="px-4 py-3">
-                      {label}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {items.map((contact) => (
-                <tr key={contact.id}>
-                  <th scope="row" className="px-4 py-3 font-medium">
-                    <Link
-                      href={path + "/" + contact.id}
-                      className="text-primary underline"
-                    >
-                      {contact.name}
-                    </Link>
-                  </th>
-                  <td className="px-4 py-3">{contact.contact_person || "—"}</td>
-                  <td className="px-4 py-3">{contact.email || "—"}</td>
-                  <td className="px-4 py-3">{contact.phone || "—"}</td>
-                  <td className="px-4 py-3 capitalize">{contact.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          <p className="transaction-eyebrow">
+            {kind === "customers"
+              ? "Customer relationships"
+              : "Your supply network"}
+          </p>
+          <h1 className="transaction-title">{contactKinds[kind].title}</h1>
+          <p className="transaction-description">
+            {kind === "customers"
+              ? "Keep customer details close, from the first order to the next."
+              : "Keep supplier details organized for your next purchase."}
+          </p>
         </div>
-      ) : (
-        <p>No {kind} match these filters.</p>
-      )}
-      {(page > 1 || has_more) && (
-        <nav aria-label="Pagination" className="flex gap-4 text-sm">
-          {page > 1 && (
-            <Link
-              className="text-primary underline"
-              href={`${path}?${filters}&page=${page - 1}`}
-            >
-              Previous page
+        <Button
+          className="transaction-button"
+          render={<Link href={path + "/new"} />}
+        >
+          <Plus aria-hidden="true" />
+          New {contactKinds[kind].singular}
+        </Button>
+      </header>
+      <div className="contact-directory">
+        <form
+          key={filters.toString()}
+          action={path}
+          className="transaction-filters contact-filters"
+        >
+          <label className="grid gap-1 text-sm font-medium">
+            Search {kind}
+            <Input
+              className="min-h-11 w-full bg-white"
+              placeholder="Business, person, email, or phone"
+              name="q"
+              defaultValue={q}
+              maxLength={120}
+            />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Status
+            <CatalogSelect
+              name="status"
+              label="Status"
+              defaultValue={status}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "archived", label: "Archived" },
+                { value: "all", label: "All statuses" },
+              ]}
+            />
+          </label>
+          <Button type="submit" className="transaction-button">
+            Apply filters
+          </Button>
+          {(q || status !== "active") && (
+            <Link href={path} className="transaction-back">
+              Clear filters
             </Link>
           )}
-          <span>Page {page}</span>
-          {has_more && (
-            <Link
-              className="text-primary underline"
-              href={`${path}?${filters}&page=${page + 1}`}
+        </form>
+        <div className="contact-list-heading">
+          <h2>{contactKinds[kind].title} directory</h2>
+          <p>
+            {items.length}{" "}
+            {items.length === 1 ? contactKinds[kind].singular : kind} on this
+            page
+          </p>
+        </div>
+        {items.length ? (
+          <div
+            className="transaction-table-scroll contact-table-scroll"
+            role="region"
+            aria-label={contactKinds[kind].title + " list"}
+            tabIndex={0}
+          >
+            <table className="transaction-table">
+              <thead className="bg-muted">
+                <tr>
+                  {["Name", "Contact person", "Email", "Phone", "Status"].map(
+                    (label) => (
+                      <th key={label} scope="col" className="px-4 py-3">
+                        {label}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {items.map((contact) => (
+                  <tr key={contact.id}>
+                    <th scope="row" className="px-4 py-3 font-medium">
+                      <Link
+                        href={path + "/" + contact.id}
+                        className="transaction-link"
+                      >
+                        {contact.name}
+                      </Link>
+                    </th>
+                    <td className="px-4 py-3">
+                      {contact.contact_person || "—"}
+                    </td>
+                    <td className="px-4 py-3">{contact.email || "—"}</td>
+                    <td className="px-4 py-3">{contact.phone || "—"}</td>
+                    <td className="px-4 py-3">
+                      <Badge
+                        variant="outline"
+                        className={`transaction-status contact-status-${contact.status}`}
+                      >
+                        {contact.status === "active" ? "Active" : "Archived"}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="transaction-empty contact-empty">
+            <span className="contact-empty-icon">
+              <ContactRound size={28} aria-hidden="true" />
+            </span>
+            <h2>
+              {q || status !== "active" || page > 1
+                ? `No ${kind} match these filters.`
+                : `No active ${kind} yet.`}
+            </h2>
+            <p>
+              {q || status !== "active" || page > 1
+                ? "Try another search or status."
+                : `Add a ${contactKinds[kind].singular} to keep their contact details in one place.`}
+            </p>
+            <Button
+              variant="outline"
+              className="transaction-button"
+              render={
+                <Link
+                  href={
+                    q || status !== "active" || page > 1 ? path : path + "/new"
+                  }
+                />
+              }
             >
-              Next page
-            </Link>
+              {q || status !== "active" || page > 1
+                ? "Clear filters"
+                : "New " + contactKinds[kind].singular}
+            </Button>
+          </div>
+        )}
+        <footer className="contact-list-footer">
+          <p>25 contacts per page</p>
+          {(page > 1 || has_more) && (
+            <nav aria-label="Pagination" className="transaction-pagination">
+              {page > 1 && (
+                <Button
+                  variant="outline"
+                  className="transaction-button"
+                  render={<Link href={`${path}?${filters}&page=${page - 1}`} />}
+                >
+                  Previous page
+                </Button>
+              )}
+              <span>Page {page}</span>
+              {has_more && (
+                <Button
+                  variant="outline"
+                  className="transaction-button"
+                  render={<Link href={`${path}?${filters}&page=${page + 1}`} />}
+                >
+                  Next page
+                </Button>
+              )}
+            </nav>
           )}
-        </nav>
-      )}
+        </footer>
+      </div>
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { TransactionLayout } from "@/components/transaction-layout";
+import "./contacts.css";
 import type { ReactNode } from "react";
 import DashboardLayout from "../(dashboard)/layout";
 import { contactKind } from "@/lib/contact-server";
@@ -10,5 +12,9 @@ export default async function ContactLayout({
   params: Promise<{ contactKind: string }>;
 }) {
   contactKind((await params).contactKind);
-  return <DashboardLayout>{children}</DashboardLayout>;
+  return (
+    <DashboardLayout>
+      <TransactionLayout>{children}</TransactionLayout>
+    </DashboardLayout>
+  );
 }

@@ -1,0 +1,78 @@
+.contact-directory {
+  border: 1px solid #dbe6df;
+  border-radius: 16px;
+  background: white;
+}
+.contact-directory .contact-filters {
+  border: 0;
+  border-bottom: 1px solid #dbe6df;
+  border-radius: 16px 16px 0 0;
+}
+.contact-filters > label {
+  display: grid;
+  flex: 1 1 180px;
+  min-width: 0;
+  gap: 8px;
+}
+.contact-filters > label:first-child {
+  flex: 2 1 260px;
+}
+.contact-list-heading,
+.contact-list-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
+}
+.contact-list-heading h2 {
+  font-size: 18px;
+  font-weight: 500;
+}
+.contact-list-heading p,
+.contact-list-footer {
+  color: #56675e;
+  font-size: 14px;
+}
+.contact-directory .contact-table-scroll {
+  border-inline: 0;
+  border-radius: 0;
+}
+.contact-status-archived {
+  background: #f1f4f2;
+  color: #56675e;
+}
+.contact-directory .contact-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  border-inline: 0;
+  border-radius: 0;
+}
+.contact-empty p {
+  margin: 0;
+}
+.contact-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 18px;
+  background: #eaf4ee;
+  color: #176b54;
+}
+.contact-empty .transaction-button {
+  margin-top: 8px;
+}
+@media (max-width: 580px) {
+  .contact-filters > label,
+  .contact-filters > label:first-child {
+    flex-basis: 100%;
+  }
+  .contact-list-heading,
+  .contact-list-footer {
+    padding: 18px;
+  }
+}

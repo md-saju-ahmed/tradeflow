@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { ContactDenied } from "@/components/contact-denied";
 import { ArchiveContact } from "@/components/contact-editor";
@@ -20,27 +22,28 @@ export default async function ContactDetail({
     ["Notes", contact.notes],
   ];
   return (
-    <section className="space-y-5">
-      <Link href={"/" + kind} className="text-sm text-primary underline">
+    <section className="contact-page transaction-page space-y-7">
+      <Link href={"/" + kind} className="transaction-back">
         Back to {kind}
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="min-w-0 break-words text-3xl font-semibold">
+        <h1 className="min-w-0 break-words transaction-title">
           {contact.name}
         </h1>
         {contact.status === "active" && (
           <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href={"/" + kind + "/" + contact.id + "/edit"}
-              className="text-primary underline"
+            <Button
+              variant="outline"
+              className="transaction-button"
+              render={<Link href={"/" + kind + "/" + contact.id + "/edit"} />}
             >
               Edit {contactKinds[kind].singular}
-            </Link>
+            </Button>
             <ArchiveContact kind={kind} contact={contact} />
           </div>
         )}
       </header>
-      <dl className="max-w-2xl divide-y rounded-lg border bg-card px-5">
+      <dl className="transaction-panel max-w-3xl divide-y">
         {fields.map(([label, value]) => (
           <div
             key={label}
@@ -48,7 +51,16 @@ export default async function ContactDetail({
           >
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="whitespace-pre-wrap break-words">
-              {value || "Not set"}
+              {label === "Status" ? (
+                <Badge
+                  variant="outline"
+                  className={`transaction-status contact-status-${contact.status}`}
+                >
+                  {value}
+                </Badge>
+              ) : (
+                value || "Not set"
+              )}
             </dd>
           </div>
         ))}

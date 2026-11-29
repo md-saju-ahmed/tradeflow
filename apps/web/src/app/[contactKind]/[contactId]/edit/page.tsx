@@ -14,16 +14,14 @@ export default async function EditContact({
   if (!contact) return <ContactDenied />;
   if (contact.status === "archived") redirect("/" + kind + "/" + contact.id);
   return (
-    <section className="space-y-5">
-      <Link
-        href={"/" + kind + "/" + contact.id}
-        className="text-sm text-primary underline"
-      >
+    <section className="contact-page transaction-page space-y-7">
+      <Link href={"/" + kind + "/" + contact.id} className="transaction-back">
         Back to {contactKinds[kind].singular}
       </Link>
-      <h1 className="text-3xl font-semibold">
-        Edit {contactKinds[kind].singular}
-      </h1>
+      <h1 className="transaction-title">Edit {contactKinds[kind].singular}</h1>
+      <p className="transaction-description">
+        Keep business details and contact information up to date.
+      </p>
       <ContactEditor kind={kind} contact={contact} />
     </section>
   );
