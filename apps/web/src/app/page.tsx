@@ -1,19 +1,13 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import { LandingPage } from "@/components/landing-page";
+import "./landing.css";
+
+export const metadata: Metadata = {
+  title: "TradeFlow | Inventory & orders, moving together",
+  description:
+    "Bring purchasing, warehouse stock, and customer orders into one connected workspace for wholesalers, distributors, and retailers.",
+};
 
 export default function Home() {
-  return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">TradeFlow</h1>
-      <p className="mt-2 text-muted-foreground">
-        Inventory and operations platform
-      </p>
-      <nav
-        aria-label="Account"
-        className="mt-6 flex flex-wrap gap-4 text-primary"
-      >
-        <Link href="/register">Create an account</Link>
-        <Link href="/login">Log in</Link>
-      </nav>
-    </main>
-  );
+  return <LandingPage />;
 }

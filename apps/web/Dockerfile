@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY next.config.ts tsconfig.json ./
 COPY src ./src
+COPY public ./public
 RUN npm run build
 
 USER node
