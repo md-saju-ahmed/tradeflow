@@ -1,10 +1,11 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { NotificationPreview } from "@/components/notification-preview";
 import { OrganizationSwitcher } from "@/components/organization-switcher";
-import { SignOut } from "@/components/sign-out";
-import { WorkspaceFrame } from "@/components/workspace-frame";
+import {
+  WorkspaceFrame,
+  type WorkspaceNavigationItem,
+} from "@/components/workspace-frame";
 import {
   authenticatedGet,
   currentAccount,
@@ -25,73 +26,128 @@ export default async function DashboardLayout({
     authenticatedGet("/notifications?limit=3"),
   ]);
   const inbox: Inbox | null = response.ok ? await response.json() : null;
+  const role = account.role;
+  const navigation: (WorkspaceNavigationItem & { roles?: string[] })[] = [
+    {
+      href: "/dashboard",
+      label: "Overview",
+      icon: "overview",
+      group: "Operations",
+    },
+    {
+      href: "/products",
+      label: "Products",
+      icon: "products",
+      group: "Operations",
+    },
+    {
+      href: "/warehouses",
+      label: "Warehouses",
+      icon: "warehouses",
+      group: "Operations",
+    },
+    {
+      href: "/sales-orders",
+      label: "Sales orders",
+      icon: "sales",
+      group: "Operations",
+    },
+    {
+      href: "/invoices",
+      label: "Invoices",
+      icon: "invoices",
+      group: "Operations",
+      roles: ["owner", "manager", "sales_staff"],
+    },
+    {
+      href: "/purchase-orders",
+      label: "Purchase orders",
+      icon: "purchases",
+      group: "Operations",
+      roles: ["owner", "manager", "warehouse_staff"],
+    },
+    {
+      href: "/inventory/balances",
+      label: "Inventory",
+      icon: "inventory",
+      group: "Operations",
+    },
+    {
+      href: "/reports",
+      label: "Reports",
+      icon: "reports",
+      group: "Operations",
+      roles: ["owner", "manager"],
+    },
+    {
+      href: "/reports/low-stock",
+      label: "Low-stock report",
+      icon: "reports",
+      group: "Operations",
+      roles: ["warehouse_staff"],
+    },
+    {
+      href: "/customers",
+      label: "Customers",
+      icon: "customers",
+      group: "Operations",
+      roles: ["owner", "manager", "sales_staff"],
+    },
+    {
+      href: "/suppliers",
+      label: "Suppliers",
+      icon: "suppliers",
+      group: "Operations",
+      roles: ["owner", "manager"],
+    },
+    {
+      href: "/settings/account",
+      label: "Account settings",
+      icon: "account",
+      group: "Workspace",
+    },
+    {
+      href: "/team",
+      label: "Team",
+      icon: "team",
+      group: "Workspace",
+      roles: ["owner", "manager"],
+    },
+    {
+      href: "/audit-log",
+      label: "Audit log",
+      icon: "audit",
+      group: "Workspace",
+      roles: ["owner"],
+    },
+    {
+      href: "/settings/organization",
+      label: "Organization settings",
+      icon: "organization",
+      group: "Workspace",
+      roles: ["owner"],
+    },
+  ];
   return (
-    <WorkspaceFrame>
-      <aside className="border-b bg-card px-6 py-5 md:border-r md:border-b-0">
-        <Link href="/dashboard" className="font-semibold text-primary">
-          TradeFlow
-        </Link>
-        <nav
-          aria-label="Workspace"
-          className="mt-5 flex flex-wrap gap-4 text-sm md:flex-col"
-        >
-          <Link href="/dashboard">Overview</Link>
-          <Link href="/products">Products</Link>
-          <Link href="/warehouses">Warehouses</Link>
-          <Link href="/sales-orders">Sales orders</Link>
-          {account.role !== "warehouse_staff" && (
-            <Link href="/invoices">Invoices</Link>
-          )}
-          {account.role !== "sales_staff" && (
-            <Link href="/purchase-orders">Purchase orders</Link>
-          )}
-          <Link href="/inventory/balances">Inventory</Link>
-          {(account.role === "owner" || account.role === "manager") && (
-            <Link href="/reports">Reports</Link>
-          )}
-          {account.role === "warehouse_staff" && (
-            <Link href="/reports/low-stock">Low-stock report</Link>
-          )}
-          {account.role !== "warehouse_staff" && (
-            <Link href="/customers">Customers</Link>
-          )}
-          {(account.role === "owner" || account.role === "manager") && (
-            <Link href="/suppliers">Suppliers</Link>
-          )}
-          <Link href="/settings/account">Account settings</Link>
-          {(account.role === "owner" || account.role === "manager") && (
-            <Link href="/team">Team</Link>
-          )}
-          {account.role === "owner" && (
-            <>
-              <Link href="/audit-log">Audit log</Link>
-              <Link href="/settings/organization">Organization settings</Link>
-            </>
-          )}
-        </nav>
-      </aside>
-      <div className="min-w-0">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
-          <div className="min-w-0">
-            <p className="font-medium break-words">
-              {account.organization_name}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Your role: {roleLabels[account.role]}
-            </p>
-          </div>
-          {choices.length > 1 && (
-            <OrganizationSwitcher
-              key={account.organization_id}
-              choices={choices}
-              active={account.organization_id}
-            />
-          )}
-          <NotificationPreview inbox={inbox} />
-          <SignOut />
-        </header>
-        <main className="px-6 py-8">{children}</main>
-      </div>
+    <WorkspaceFrame
+      navigation={navigation.filter(
+        (item) => !item.roles || item.roles.includes(role),
+      )}
+      organizationName={account.organization_name ?? "Your organization"}
+      accountName={account.name}
+      roleLabel={roleLabels[role]}
+      organizationSwitcher={
+        choices.length > 1 ? (
+          <OrganizationSwitcher
+            key={account.organization_id}
+            choices={choices}
+            active={account.organization_id}
+          />
+        ) : null
+      }
+      controls={<NotificationPreview inbox={inbox} />}
+    >
+      {children}
     </WorkspaceFrame>
   );
 }

@@ -1,20 +1,29 @@
 import Link from "next/link";
+import { Bell } from "lucide-react";
 import { notificationLink, type Inbox } from "@/lib/notifications";
 
 export function NotificationPreview({ inbox }: { inbox: Inbox | null }) {
   if (!inbox)
     return (
-      <Link href="/notifications" className="text-sm text-primary underline">
-        Notifications
+      <Link
+        href="/notifications"
+        className="inline-flex min-h-11 items-center gap-2 text-sm text-primary"
+      >
+        <Bell size={18} aria-hidden="true" />
+        <span className="notification-preview-label">Notifications</span>
       </Link>
     );
   return (
     <details className="basis-full sm:relative sm:basis-auto">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-primary">
-        Notifications
+        <Bell size={18} aria-hidden="true" />
+        <span className="notification-preview-label">Notifications</span>
         {inbox.unread_count > 0 && (
-          <span className="rounded bg-muted px-2 py-1 text-xs text-foreground">
-            {inbox.unread_count} unread
+          <span
+            aria-label={`${inbox.unread_count} unread notifications`}
+            className="notification-preview-unread rounded bg-muted px-2 py-1 text-xs text-foreground"
+          >
+            {inbox.unread_count > 99 ? "99+" : inbox.unread_count}
           </span>
         )}
       </summary>
@@ -27,7 +36,10 @@ export function NotificationPreview({ inbox }: { inbox: Inbox | null }) {
                 <li key={notice.id} className="space-y-1 py-2">
                   <p className="font-medium">
                     {href ? (
-                      <Link href={href} className="text-primary underline">
+                      <Link
+                        href={href}
+                        className="text-primary hover:opacity-80"
+                      >
                         {notice.title}
                       </Link>
                     ) : (
@@ -51,7 +63,7 @@ export function NotificationPreview({ inbox }: { inbox: Inbox | null }) {
         )}
         <Link
           href="/notifications"
-          className="inline-flex min-h-11 items-center text-primary underline"
+          className="inline-flex min-h-11 items-center text-primary hover:opacity-80"
         >
           View all notifications
         </Link>

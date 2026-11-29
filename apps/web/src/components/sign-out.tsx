@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { LogOut } from "lucide-react";
 import { identityRequest } from "@/lib/identity";
 
 export function SignOut() {
@@ -22,14 +23,18 @@ export function SignOut() {
     }
   }
   return (
-    <div className="text-sm">
+    <div className="sign-out text-sm">
       <button
         type="button"
+        title="Sign out"
         onClick={signOut}
         disabled={pending}
-        className="min-h-11 rounded px-2 text-primary focus-visible:outline-2"
+        className="inline-flex min-h-11 items-center gap-2 rounded px-2 text-primary focus-visible:outline-2"
       >
-        {pending ? "Signing out…" : "Sign out"}
+        <LogOut size={17} aria-hidden="true" />
+        <span className="sign-out-label">
+          {pending ? "Signing out…" : "Sign out"}
+        </span>
       </button>
       {failed && (
         <p role="alert" className="text-destructive">
