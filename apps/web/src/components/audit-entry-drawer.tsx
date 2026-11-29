@@ -2,6 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { History, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { purchaseDate } from "@/lib/purchases";
 
 export type AuditEntry = {
@@ -45,42 +48,54 @@ export function AuditEntryDrawer({
       ref={dialog}
       aria-labelledby="audit-entry-title"
       onClose={() => router.replace(closeHref, { scroll: false })}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md overflow-y-auto border-l bg-card p-6 text-card-foreground shadow-lg backdrop:bg-black/40"
+      className="audit-drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md overflow-y-auto p-6"
     >
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="audit-entry-title" className="text-xl font-semibold">
-          Audit entry
-        </h2>
+        <div>
+          <p className="transaction-eyebrow">Event details</p>
+          <h2 id="audit-entry-title" className="text-2xl font-medium">
+            Audit entry
+          </h2>
+        </div>
         <form method="dialog">
-          <button
+          <Button
             type="submit"
-            className="min-h-11 rounded-md px-3 text-sm font-medium text-primary underline"
+            variant="outline"
+            className="transaction-button"
           >
-            Close
-          </button>
+            <X size={16} aria-hidden="true" /> Close
+          </Button>
         </form>
       </header>
-      <dl className="divide-y rounded-lg border px-4">
-        {fields.map(([label, value]) => (
-          <div key={label} className="py-3">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="wrap-break-word">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="audit-drawer-note">
+        <History size={18} aria-hidden="true" />
+        <p>A recorded snapshot of this organization event.</p>
+      </div>
+      <Card className="audit-detail-card">
+        <dl className="divide-y px-4">
+          {fields.map(([label, value]) => (
+            <div key={label} className="py-3">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="mt-1 wrap-anywhere">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
       <section className="mt-5 space-y-2">
         <h3 className="font-semibold">Event details</h3>
         {metadata.length ? (
-          <dl className="divide-y rounded-lg border px-4">
-            {metadata.map(([key, value]) => (
-              <div key={key} className="py-3">
-                <dt className="text-sm text-muted-foreground capitalize">
-                  {key.replaceAll("_", " ")}
-                </dt>
-                <dd className="wrap-break-word">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <Card className="audit-detail-card">
+            <dl className="divide-y px-4">
+              {metadata.map(([key, value]) => (
+                <div key={key} className="py-3">
+                  <dt className="text-sm text-muted-foreground capitalize wrap-anywhere">
+                    {key.replaceAll("_", " ")}
+                  </dt>
+                  <dd className="mt-1 wrap-anywhere">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
         ) : (
           <p className="text-sm text-muted-foreground">
             No additional details were recorded.
