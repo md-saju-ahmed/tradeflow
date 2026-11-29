@@ -21,15 +21,12 @@ export default async function ReceivePurchase({
   if (!response.ok) throw new Error("Unable to load purchase order.");
   const order: PurchaseDetail = await response.json();
   return (
-    <section className="space-y-5">
-      <Link
-        href={"/purchase-orders/" + order.id}
-        className="text-sm text-primary underline"
-      >
+    <section className="transaction-page space-y-7">
+      <Link href={"/purchase-orders/" + order.id} className="transaction-back">
         Back to purchase order
       </Link>
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold">
+        <h1 className="transaction-title">
           Receive goods for {purchaseNumber(order.order_number)}
         </h1>
         <p>

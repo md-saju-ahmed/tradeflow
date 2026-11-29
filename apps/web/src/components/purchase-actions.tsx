@@ -1,5 +1,7 @@
 "use client";
 
+import { TransactionConfirmation } from "@/components/transaction-confirmation";
+import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { identityRequest } from "@/lib/identity";
@@ -20,6 +22,7 @@ export function PurchaseActions({
   status: PurchaseStatus;
 }) {
   const router = useRouter();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const keys = useRef<Partial<Record<Action, string>>>({});
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState("");
@@ -33,11 +36,6 @@ export function PurchaseActions({
           : [];
 
   async function apply(action: Action) {
-    if (
-      action === "cancel" &&
-      !window.confirm("Cancel the remaining quantities on this purchase order?")
-    )
-      return;
     setPending(action);
     setError("");
     const key =
@@ -49,6 +47,7 @@ export function PurchaseActions({
         undefined,
         { "Idempotency-Key": key },
       );
+      setConfirmOpen(false);
       router.refresh();
     } catch (error) {
       setError(
@@ -62,23 +61,33 @@ export function PurchaseActions({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        {available.map((action) => (
-          <button
-            key={action}
-            type="button"
-            onClick={() => void apply(action)}
-            disabled={pending !== null}
-            className={
-              action === "cancel"
-                ? "min-h-11 rounded-md px-3 text-sm text-destructive underline focus-visible:outline-2 disabled:opacity-60"
-                : "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-            }
-          >
-            {pending === action ? "Working…" : actions[action]}
-          </button>
-        ))}
+        {available.map((action) =>
+          action === "cancel" ? (
+            <TransactionConfirmation
+              key={action}
+              label={actions[action]}
+              description="Cancel the remaining quantities on this purchase order? Received stock and order history will be preserved."
+              open={confirmOpen}
+              onOpenChange={setConfirmOpen}
+              pending={pending === action}
+              disabled={pending !== null}
+              error={error}
+              onConfirm={() => void apply(action)}
+            />
+          ) : (
+            <Button
+              key={action}
+              type="button"
+              onClick={() => void apply(action)}
+              disabled={pending !== null}
+              className="transaction-button"
+            >
+              {pending === action ? "Working..." : actions[action]}
+            </Button>
+          ),
+        )}
       </div>
-      {error && (
+      {error && !confirmOpen && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>

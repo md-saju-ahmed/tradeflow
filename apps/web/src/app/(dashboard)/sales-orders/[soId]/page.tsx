@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SalesAction } from "@/components/sales-action";
@@ -24,27 +26,31 @@ export default async function SalesOrder({
     (order.status === "fulfilled" || order.status === "cancelled") &&
     order.lines.some((line) => Number(line.fulfilled_quantity) > 0);
   return (
-    <section className="space-y-5">
-      <Link href="/sales-orders" className="text-sm text-primary underline">
+    <section className="transaction-page space-y-7">
+      <Link href="/sales-orders" className="transaction-back">
         Back to sales orders
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-3xl font-semibold">
+          <h1 className="transaction-title">
             {salesNumber(order.order_number)}
           </h1>
-          <span className="inline-block rounded bg-muted px-2 py-1 text-sm font-medium">
+          <Badge
+            variant="outline"
+            className="transaction-status"
+            data-state={order.status}
+          >
             {salesStatuses[order.status]}
-          </span>
+          </Badge>
         </div>
         <div className="flex flex-wrap items-start gap-3">
           {order.active_invoice_id ? (
-            <Link
-              href={`/invoices/${order.active_invoice_id}`}
-              className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+            <Button
+              className="transaction-button"
+              render={<Link href={`/invoices/${order.active_invoice_id}`} />}
             >
               View invoice
-            </Link>
+            </Button>
           ) : (
             canIssueInvoice && (
               <SalesAction id={order.id} action="issue-invoice" />
@@ -56,12 +62,12 @@ export default async function SalesOrder({
           {(order.status === "confirmed" ||
             order.status === "partially_fulfilled") &&
             role !== "sales_staff" && (
-              <Link
-                href={`/sales-orders/${order.id}/fulfill`}
-                className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+              <Button
+                className="transaction-button"
+                render={<Link href={`/sales-orders/${order.id}/fulfill`} />}
               >
                 Fulfill order
-              </Link>
+              </Button>
             )}
           {(order.status === "draft" ||
             order.status === "confirmed" ||
@@ -71,7 +77,7 @@ export default async function SalesOrder({
             )}
         </div>
       </header>
-      <dl className="max-w-xl divide-y rounded-lg border bg-card px-4">
+      <dl className="transaction-summary">
         {[
           ["Fulfillment warehouse", order.warehouse],
           ...(order.customer ? [["Customer", order.customer]] : []),
@@ -86,9 +92,14 @@ export default async function SalesOrder({
         ))}
       </dl>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Order lines</h2>
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
+        <h2 className="text-lg font-medium">Order lines</h2>
+        <div
+          className="transaction-table-scroll"
+          role="region"
+          aria-label="Sales orders table"
+          tabIndex={0}
+        >
+          <table className="transaction-table">
             <thead className="bg-muted">
               <tr>
                 {[
@@ -137,9 +148,9 @@ export default async function SalesOrder({
         </div>
       </section>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Fulfillment history</h2>
+        <h2 className="text-lg font-medium">Fulfillment history</h2>
         {order.fulfillments.length ? (
-          <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+          <ol className="transaction-history">
             {order.fulfillments.map((batch, index) => (
               <li key={batch.id} className="space-y-2 py-3">
                 <h3 className="font-medium">Fulfillment {index + 1}</h3>
@@ -167,8 +178,8 @@ export default async function SalesOrder({
         )}
       </section>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Status history</h2>
-        <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+        <h2 className="text-lg font-medium">Status history</h2>
+        <ol className="transaction-history">
           {order.history.map((item) => (
             <li
               key={item.id}

@@ -19,11 +19,14 @@ export default async function NewPurchaseOrder() {
     label: name,
   }));
   return (
-    <section className="space-y-5">
-      <Link href="/purchase-orders" className="text-sm text-primary underline">
+    <section className="transaction-page space-y-7">
+      <Link href="/purchase-orders" className="transaction-back">
         Back to purchase orders
       </Link>
-      <h1 className="text-3xl font-semibold">New purchase order</h1>
+      <h1 className="transaction-title">New purchase order</h1>
+      <p className="transaction-description">
+        Choose a contact and warehouse, then add the products for this order.
+      </p>
       {warehouses.length && products.length && suppliers.length ? (
         <OrderForm
           kind="purchase"
@@ -35,15 +38,15 @@ export default async function NewPurchaseOrder() {
       ) : (
         <p>
           An active{" "}
-          <Link className="text-primary underline" href="/suppliers">
+          <Link className="transaction-link" href="/suppliers">
             supplier
           </Link>
           ,{" "}
-          <Link className="text-primary underline" href="/warehouses">
+          <Link className="transaction-link" href="/warehouses">
             warehouse
           </Link>
           , and{" "}
-          <Link className="text-primary underline" href="/products">
+          <Link className="transaction-link" href="/products">
             product
           </Link>{" "}
           are required.

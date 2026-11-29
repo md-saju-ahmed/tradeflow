@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { CatalogSelect } from "@/components/catalog-select";
 import Link from "next/link";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { purchaseAmount, purchaseDate } from "@/lib/purchases";
@@ -31,48 +34,65 @@ export default async function SalesOrders({
   const link = (n: number) =>
     "/sales-orders?" + new URLSearchParams({ status, page: String(n) });
   return (
-    <section className="space-y-5">
+    <section className="transaction-page space-y-7">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Sales orders</h1>
+        <div>
+          <p className="transaction-eyebrow">Customer operations</p>
+          <h1 className="transaction-title">Sales orders</h1>
+          <p className="transaction-description">
+            Manage customer orders, reservations, and fulfillment.
+          </p>
+        </div>
         {financial && (
-          <Link
-            href="/sales-orders/new"
-            className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+          <Button
+            className="transaction-button"
+            render={<Link href="/sales-orders/new" />}
           >
             New sales order
-          </Link>
+          </Button>
         )}
       </header>
-      <form action="/sales-orders" className="flex flex-wrap items-end gap-3">
+      <form key={status} action="/sales-orders" className="transaction-filters">
         <div className="grid gap-1">
           <label htmlFor="sales-status" className="text-sm font-medium">
             Status
           </label>
-          <select
+          <CatalogSelect
             id="sales-status"
             name="status"
+            label="Status"
             defaultValue={status}
-            className="min-h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            <option value="">All statuses</option>
-            <option value="awaiting_fulfillment">Awaiting fulfillment</option>
-            {Object.entries(salesStatuses).map(([key, value]) => (
-              <option key={key} value={key}>
-                {value}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "All statuses" },
+              { value: "awaiting_fulfillment", label: "Awaiting fulfillment" },
+              ...Object.entries(salesStatuses).map(([value, label]) => ({
+                value,
+                label,
+              })),
+            ]}
+          />
         </div>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
+        <Button type="submit" className="transaction-button">
           Apply filters
-        </button>
+        </Button>
+        {status && (
+          <Button
+            variant="ghost"
+            className="transaction-button"
+            render={<Link href="/sales-orders" />}
+          >
+            Clear filters
+          </Button>
+        )}
       </form>
       {items.length ? (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
+        <div
+          className="transaction-table-scroll"
+          role="region"
+          aria-label="Sales orders table"
+          tabIndex={0}
+        >
+          <table className="transaction-table">
             <thead className="bg-muted">
               <tr>
                 {[
@@ -94,7 +114,7 @@ export default async function SalesOrders({
                   <th scope="row" className="px-4 py-3">
                     <Link
                       href={"/sales-orders/" + item.id}
-                      className="text-primary underline"
+                      className="transaction-link"
                     >
                       {salesNumber(item.order_number)}
                     </Link>
@@ -111,9 +131,13 @@ export default async function SalesOrders({
                     </>
                   )}
                   <td className="px-4 py-3">
-                    <span className="rounded bg-muted px-2 py-1">
+                    <Badge
+                      variant="outline"
+                      className="transaction-status"
+                      data-state={item.status}
+                    >
                       {salesStatuses[item.status]}
-                    </span>
+                    </Badge>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
                     <time dateTime={item.created_at}>
@@ -126,20 +150,31 @@ export default async function SalesOrders({
           </table>
         </div>
       ) : (
-        <p>No sales orders match these filters.</p>
+        <div className="transaction-empty">
+          <h2>No sales orders match these filters.</h2>
+          <p>Choose another status, or create an order when you are ready.</p>
+        </div>
       )}
       {(page > 1 || has_more) && (
-        <nav aria-label="Pagination" className="flex gap-4 text-sm">
+        <nav aria-label="Pagination" className="transaction-pagination">
           {page > 1 && (
-            <Link href={link(page - 1)} className="text-primary underline">
+            <Button
+              variant="outline"
+              className="transaction-button"
+              render={<Link href={link(page - 1)} />}
+            >
               Previous page
-            </Link>
+            </Button>
           )}
           <span>Page {page}</span>
           {has_more && (
-            <Link href={link(page + 1)} className="text-primary underline">
+            <Button
+              variant="outline"
+              className="transaction-button"
+              render={<Link href={link(page + 1)} />}
+            >
               Next page
-            </Link>
+            </Button>
           )}
         </nav>
       )}

@@ -13,11 +13,14 @@ export default async function NewSalesOrder() {
     activeEntries("/customers"),
   ]);
   return (
-    <section className="space-y-5">
-      <Link href="/sales-orders" className="text-sm text-primary underline">
+    <section className="transaction-page space-y-7">
+      <Link href="/sales-orders" className="transaction-back">
         Back to sales orders
       </Link>
-      <h1 className="text-3xl font-semibold">New sales order</h1>
+      <h1 className="transaction-title">New sales order</h1>
+      <p className="transaction-description">
+        Choose a contact and warehouse, then add the products for this order.
+      </p>
       {warehouses.length && products.length && customers.length ? (
         <OrderForm
           kind="sale"
@@ -32,15 +35,15 @@ export default async function NewSalesOrder() {
       ) : (
         <p>
           An active{" "}
-          <Link href="/customers" className="text-primary underline">
+          <Link href="/customers" className="transaction-link">
             customer
           </Link>
           ,{" "}
-          <Link href="/warehouses" className="text-primary underline">
+          <Link href="/warehouses" className="transaction-link">
             warehouse
           </Link>
           , and{" "}
-          <Link href="/products" className="text-primary underline">
+          <Link href="/products" className="transaction-link">
             product
           </Link>{" "}
           are required.

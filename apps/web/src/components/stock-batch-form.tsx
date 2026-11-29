@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { quantity } from "@/lib/inventory";
@@ -12,8 +14,7 @@ type BatchLine = {
   remaining_quantity: string;
 };
 type BatchQuantity = { line_id: string; quantity: string };
-const primary =
-  "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+const primary = "transaction-button";
 
 function scaled(value: string): bigint {
   const [whole, fraction = ""] = value.split(".");
@@ -118,7 +119,7 @@ export function StockBatchForm({
 
   if (reviewing && request)
     return (
-      <section className="max-w-xl space-y-4 rounded-lg border bg-card p-5">
+      <section className="transaction-panel space-y-5">
         <h2 className="text-xl font-semibold">Review {kind}</h2>
         <p>
           {receipt
@@ -140,25 +141,26 @@ export function StockBatchForm({
           </p>
         )}
         <div className="flex flex-wrap gap-3">
-          <button
+          <Button
             type="button"
             className={primary}
             disabled={pending}
             onClick={submit}
           >
             {pending ? "Recording…" : "Confirm " + kind}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={pending}
-            className="min-h-11 rounded px-3 text-sm text-primary underline focus-visible:outline-2"
+            variant="outline"
+            className="transaction-button"
             onClick={() => {
               setReviewing(false);
               setError("");
             }}
           >
             Edit {kind}
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -168,8 +170,13 @@ export function StockBatchForm({
       <p className="text-sm text-muted-foreground">
         Enter the quantities {verb} in this batch. Leave the other lines blank.
       </p>
-      <div className="overflow-x-auto rounded-lg border bg-card">
-        <table className="w-full text-left text-sm">
+      <div
+        className="transaction-table-scroll"
+        role="region"
+        aria-label="Batch quantities"
+        tabIndex={0}
+      >
+        <table className="transaction-table">
           <thead className="bg-muted">
             <tr>
               {[
@@ -202,7 +209,7 @@ export function StockBatchForm({
                   </td>
                 ))}
                 <td className="px-4 py-3">
-                  <input
+                  <Input
                     aria-label={`${capitalized} quantity for ${line.product} (${line.sku})`}
                     inputMode="decimal"
                     disabled={scaled(line.remaining_quantity) === BigInt(0)}
@@ -213,7 +220,7 @@ export function StockBatchForm({
                         [line.id]: event.target.value,
                       }))
                     }
-                    className="min-h-11 w-28 rounded-md border border-input bg-background px-3 tabular-nums focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+                    className="transaction-control min-h-11 w-28 tabular-nums"
                   />
                 </td>
               </tr>
@@ -226,9 +233,9 @@ export function StockBatchForm({
           {error}
         </p>
       )}
-      <button type="submit" className={primary}>
+      <Button type="submit" className={primary}>
         Review {kind}
-      </button>
+      </Button>
     </form>
   );
 }
