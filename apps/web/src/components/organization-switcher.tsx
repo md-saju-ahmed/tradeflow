@@ -1,6 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import "./organization-switcher.css";
 import {
   identityRequest,
   roleLabels,
@@ -17,6 +27,13 @@ export function OrganizationSwitcher({
   const [selection, setSelection] = useState(active ?? "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const options = [
+    ...(!active ? [{ value: "", label: "Choose an organization" }] : []),
+    ...choices.map((choice) => ({
+      value: choice.id,
+      label: `${choice.name} (${roleLabels[choice.role]})`,
+    })),
+  ];
 
   async function switchOrganization(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,32 +55,40 @@ export function OrganizationSwitcher({
   }
 
   return (
-    <form onSubmit={switchOrganization} className="min-w-0 space-y-1">
-      <label htmlFor="organization-choice" className="text-sm font-medium">
-        Organization
-      </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <select
-          id="organization-choice"
+    <form
+      onSubmit={switchOrganization}
+      className="organization-switcher space-y-2"
+    >
+      <Label htmlFor="organization-choice">Organization</Label>
+      <div className="organization-switcher-controls">
+        <Select
+          name="organization_id"
           value={selection}
-          onChange={(event) => setSelection(event.target.value)}
+          onValueChange={(value) => setSelection(value ?? "")}
           disabled={pending}
-          className="min-h-11 max-w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary"
+          items={options}
         >
-          {!active && <option value="">Choose an organization</option>}
-          {choices.map((choice) => (
-            <option key={choice.id} value={choice.id}>
-              {choice.name} ({roleLabels[choice.role]})
-            </option>
-          ))}
-        </select>
-        <button
+          <SelectTrigger id="organization-choice" aria-label="Organization">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent
+            className="organization-choice-popup"
+            alignItemWithTrigger={false}
+          >
+            {options.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
           type="submit"
           disabled={!selection || selection === active || pending}
-          className="min-h-11 rounded-md bg-primary px-3 text-sm text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+          className="organization-switcher-submit"
         >
           {pending ? "Switching…" : "Switch"}
-        </button>
+        </Button>
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">

@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -11,9 +14,16 @@ import {
 } from "@/lib/invoices";
 import { purchaseAmount, purchaseDate } from "@/lib/purchases";
 
-export default async function Invoices({
-  searchParams,
-}: PageProps<"/invoices">) {
+export default async function Invoices(props: PageProps<"/invoices">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <InvoicesContent {...props} />
+    </Suspense>
+  );
+}
+
+async function InvoicesContent({ searchParams }: PageProps<"/invoices">) {
   const params = await searchParams;
   const search =
     typeof params.search === "string" ? params.search.trim().slice(0, 160) : "";
@@ -43,7 +53,7 @@ export default async function Invoices({
           Keep issued invoices, payments, and outstanding balances in view.
         </p>
       </div>
-      <form key={search} action="/invoices" className="transaction-filters">
+      <Form key={search} action="/invoices" className="transaction-filters">
         <div className="grid gap-1">
           <label htmlFor="invoice-search" className="text-sm font-medium">
             Customer or invoice number
@@ -69,7 +79,7 @@ export default async function Invoices({
             Clear filters
           </Button>
         )}
-      </form>
+      </Form>
       {items.length ? (
         <div
           className="transaction-table-scroll"

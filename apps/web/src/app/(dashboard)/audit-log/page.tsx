@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, History, LockKeyhole, Search } from "lucide-react";
@@ -29,9 +32,16 @@ const fields = [
   { name: "entity", label: "Entity", placeholder: "Type or ID" },
 ] as const;
 
-export default async function AuditLog({
-  searchParams,
-}: PageProps<"/audit-log">) {
+export default async function AuditLog(props: PageProps<"/audit-log">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <AuditLogContent {...props} />
+    </Suspense>
+  );
+}
+
+async function AuditLogContent({ searchParams }: PageProps<"/audit-log">) {
   const { role } = await currentAccount();
   if (!role) redirect("/onboarding");
   if (role !== "owner")
@@ -102,7 +112,7 @@ export default async function AuditLog({
           <Search size={18} aria-hidden="true" />
           <h2>Find an event</h2>
         </div>
-        <form key={filters.toString()} action={path} className="audit-filters">
+        <Form key={filters.toString()} action={path} className="audit-filters">
           {fields.map(({ name, label, placeholder }) => (
             <div key={name} className="grid gap-2">
               <Label htmlFor={`audit-${name}`}>{label}</Label>
@@ -130,7 +140,7 @@ export default async function AuditLog({
               </Link>
             )}
           </div>
-        </form>
+        </Form>
       </Card>
       {invalidRange && (
         <p role="alert" className="audit-feedback text-sm text-destructive">

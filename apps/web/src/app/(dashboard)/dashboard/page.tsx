@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { DashboardLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import localFont from "next/font/local";
@@ -57,9 +60,16 @@ type DashboardData = {
   }[];
 };
 
-export default async function Dashboard({
-  searchParams,
-}: PageProps<"/dashboard">) {
+export default async function Dashboard(props: PageProps<"/dashboard">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<DashboardLoading />}>
+      <DashboardContent {...props} />
+    </Suspense>
+  );
+}
+
+async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
   const filters = reportDateFilters(await searchParams);
   const start = filters.get("start");
   const end = filters.get("end");
@@ -202,7 +212,7 @@ export default async function Dashboard({
             <p>Choose a period to review orders and recorded totals.</p>
           </div>
         </div>
-        <form action="/dashboard" className="overview-date-form">
+        <Form action="/dashboard" className="overview-date-form">
           <ReportDateFields filters={filters} />
           <button type="submit" className="overview-button">
             Apply dates
@@ -210,7 +220,7 @@ export default async function Dashboard({
           <Link href="/dashboard?start=&end=" className="overview-text-link">
             All dates
           </Link>
-        </form>
+        </Form>
         {invalidRange ? (
           <p role="alert" className="overview-error">
             The start date must be on or before the end date.

@@ -1,0 +1,438 @@
+/* General Sans by Indian Type Foundry / Fontshare. Embedded for an offline preview. */
+@font-face {
+  font-family: "General Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/general-sans-400.woff2) format("woff2");
+}
+
+@font-face {
+  font-family: "General Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/general-sans-500.woff2) format("woff2");
+}
+
+@font-face {
+  font-family: "General Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/general-sans-600.woff2) format("woff2");
+}
+
+@font-face {
+  font-family: "General Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/general-sans-700.woff2) format("woff2");
+}
+
+.tradeflow-landing {
+  --ink: var(--brand-ink);
+  --muted: var(--brand-muted);
+  --quiet: #52665a;
+  --green: var(--brand-green);
+  --deep: #0c3026;
+  --mint: var(--brand-mint);
+  --pale: var(--brand-pale);
+  --line: var(--brand-border);
+  --white: #fff;
+  --orange: #d8784f;
+  --orange-pale: #fcf0e8;
+  --max: 1184px;
+}
+
+.tradeflow-landing *,
+.tradeflow-landing *::before,
+.tradeflow-landing *::after {
+  box-sizing: border-box;
+}
+
+.tradeflow-landing {
+  scroll-behavior: smooth;
+  scroll-padding-top: 100px;
+}
+
+.tradeflow-landing {
+  margin: 0;
+  background: var(--mint);
+  color: var(--ink);
+  font-family: "General Sans", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tradeflow-landing h1,
+.tradeflow-landing h2,
+.tradeflow-landing h3,
+.tradeflow-landing p {
+  margin: 0;
+}
+
+.tradeflow-landing h1,
+.tradeflow-landing h2,
+.tradeflow-landing h3 {
+  text-wrap: balance;
+}
+
+.tradeflow-landing a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tradeflow-landing button,
+.tradeflow-landing input,
+.tradeflow-landing select {
+  font: inherit;
+  color: inherit;
+}
+
+.tradeflow-landing button,
+.tradeflow-landing summary,
+.tradeflow-landing select {
+  cursor: pointer;
+}
+
+.tradeflow-landing button,
+.tradeflow-landing a,
+.tradeflow-landing summary,
+.tradeflow-landing select {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tradeflow-landing button,
+.tradeflow-landing a,
+.tradeflow-landing summary {
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.tradeflow-landing svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.tradeflow-landing [hidden] {
+  display: none !important;
+}
+
+.tradeflow-landing :focus-visible {
+  outline: 2px solid var(--brand-focus);
+  outline-offset: 3px;
+}
+
+.tradeflow-landing ::selection {
+  color: var(--deep);
+  background: #b9dec9;
+}
+
+.tradeflow-landing .container {
+  width: min(var(--max), calc(100% - 64px));
+  margin-inline: auto;
+}
+
+.tradeflow-landing .svg-library {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.tradeflow-landing .icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tradeflow-landing .skip {
+  position: fixed;
+  z-index: 100;
+  top: -70px;
+  left: 16px;
+  padding: 12px 20px;
+  background: var(--ink);
+  color: white;
+  border-radius: 8px;
+}
+
+.tradeflow-landing .skip:focus {
+  top: 12px;
+}
+
+.tradeflow-landing .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+
+.tradeflow-landing .brand-mark {
+  width: 31px;
+  height: 31px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.tradeflow-landing .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 11px 25px;
+  border: 1px solid transparent;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.tradeflow-landing .button-dark {
+  background: var(--ink);
+  color: white;
+}
+
+.tradeflow-landing .button-dark:hover {
+  background: var(--green);
+  box-shadow: 0 5px 16px #123e2420;
+}
+
+.tradeflow-landing .button-light {
+  background: white;
+  border-color: #cad9cf;
+}
+
+.tradeflow-landing .button-light:hover {
+  background: var(--pale);
+  border-color: #9bb9a7;
+}
+
+.tradeflow-landing .button-green {
+  background: var(--green);
+  color: white;
+}
+
+.tradeflow-landing .button-green:hover {
+  background: #10523f;
+}
+
+.tradeflow-landing .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.tradeflow-landing .eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.tradeflow-landing .section-title {
+  font-size: clamp(34px, 3.6vw, 46px);
+  font-weight: 500;
+  letter-spacing: -1.7px;
+  line-height: 1.15;
+}
+
+.tradeflow-landing .section-copy {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.tradeflow-landing .center-heading {
+  text-align: center;
+  max-width: 730px;
+  margin: 0 auto;
+}
+
+.tradeflow-landing .center-heading .eyebrow {
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.tradeflow-landing .center-heading .section-copy {
+  max-width: 570px;
+  margin: 19px auto 0;
+}
+
+.tradeflow-landing h1 {
+  margin: 25px auto 0;
+  max-width: 1040px;
+  font-size: clamp(40px, 4.65vw, 64px);
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -2.7px;
+}
+
+.tradeflow-landing .table-scroll {
+  overflow-x: auto;
+}
+
+.tradeflow-landing table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tradeflow-landing th {
+  font-weight: 400;
+  color: var(--brand-muted);
+  background: #f6f9f6;
+  border-block: 1px solid #e7ede8;
+  padding: 8px 13px;
+  font-size: 12px;
+}
+
+.tradeflow-landing td {
+  border-bottom: 1px solid #edf1ed;
+  padding: 11px 13px;
+  color: #627166;
+}
+
+.tradeflow-landing td:first-child {
+  color: #2c4033;
+  font-weight: 500;
+}
+
+.tradeflow-landing tr:last-child td {
+  border-bottom: 0;
+}
+
+.tradeflow-landing .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tradeflow-landing .status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tradeflow-landing .status-green {
+  background: #edf7ef;
+  color: #27613d;
+}
+
+.tradeflow-landing .status-orange {
+  background: #fff3e6;
+  color: #94541e;
+}
+
+.tradeflow-landing .status-neutral {
+  background: #edf2ef;
+  color: #5c6d61;
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .container {
+    width: calc(100% - 40px);
+  }
+
+  .tradeflow-landing h1 {
+    font-size: 48px;
+    letter-spacing: -2.1px;
+  }
+
+  .tradeflow-landing .section-title {
+    font-size: 38px;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .container {
+    width: calc(100% - 36px);
+  }
+
+  .tradeflow-landing .brand {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .tradeflow-landing .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .tradeflow-landing h1 {
+    font-size: clamp(34px, 8.3vw, 47px);
+    letter-spacing: -1.6px;
+    line-height: 1.12;
+    margin-top: 24px;
+    max-width: 410px;
+  }
+
+  .tradeflow-landing .section-title {
+    font-size: 33px;
+    letter-spacing: -1.2px;
+  }
+
+  .tradeflow-landing .eyebrow {
+    font-size: 12px;
+    letter-spacing: 1.2px;
+  }
+
+  .tradeflow-landing .center-heading .eyebrow {
+    margin-bottom: 17px;
+  }
+
+  .tradeflow-landing .center-heading .section-copy {
+    font-size: 1rem;
+    margin-top: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tradeflow-landing {
+    scroll-behavior: auto;
+  }
+
+  .tradeflow-landing *,
+  .tradeflow-landing *::before,
+  .tradeflow-landing *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.tradeflow-landing section[id] {
+  scroll-margin-top: 100px;
+}
+
+.tradeflow-landing .button:active {
+  filter: brightness(0.92);
+}

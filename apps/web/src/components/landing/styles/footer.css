@@ -1,0 +1,136 @@
+.tradeflow-landing .site-footer {
+  background: #0a251d;
+  color: #adc0b1;
+  padding: 48px 0 23px;
+}
+
+.tradeflow-landing .footer-main {
+  display: grid;
+  grid-template-columns: 2.1fr repeat(3, 1fr);
+  gap: 55px;
+  padding-bottom: 40px;
+}
+
+.tradeflow-landing .site-footer .brand {
+  color: white;
+}
+
+.tradeflow-landing .footer-brand p {
+  font-size: 1rem;
+  line-height: 1.8;
+  max-width: 270px;
+  margin-top: 16px;
+}
+
+.tradeflow-landing .footer-group h3 {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #dce6dc;
+  margin-bottom: 16px;
+}
+
+.tradeflow-landing .footer-socials {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.tradeflow-landing .footer-socials a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #adc0b140;
+  border-radius: 50%;
+}
+
+.tradeflow-landing .footer-socials a:hover {
+  background: #235b43;
+  border-color: #89d6b9;
+  color: white;
+}
+
+.tradeflow-landing .footer-socials svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tradeflow-landing .footer-group a {
+  display: block;
+  width: fit-content;
+  min-height: 28px;
+  padding-block: 3px;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+.tradeflow-landing .footer-group a:hover {
+  color: white;
+}
+
+.tradeflow-landing .footer-bottom {
+  border-top: 1px solid #d4e5d11c;
+  padding-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #8da797;
+  font-size: 12px;
+}
+
+@media (max-width: 1050px) {
+  .tradeflow-landing .footer-main {
+    gap: 35px;
+  }
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .footer-main {
+    gap: 25px;
+    grid-template-columns: 1.5fr 1fr 1fr;
+  }
+
+  .tradeflow-landing .footer-group:last-child {
+    display: block;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .site-footer {
+    padding-top: 35px;
+  }
+
+  .tradeflow-landing .footer-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 31px 22px;
+    padding-bottom: 30px;
+  }
+
+  .tradeflow-landing .footer-brand {
+    grid-column: span 2;
+  }
+
+  .tradeflow-landing .footer-brand p {
+    font-size: 1rem;
+    max-width: 280px;
+    margin-top: 14px;
+  }
+
+  .tradeflow-landing .footer-group h3 {
+    margin-bottom: 13px;
+  }
+
+  .tradeflow-landing .footer-group a {
+    font-size: 14px;
+  }
+
+  .tradeflow-landing .footer-bottom {
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12px;
+  }
+}

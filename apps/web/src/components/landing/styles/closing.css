@@ -1,0 +1,130 @@
+.tradeflow-landing .closing {
+  padding: 64px 0;
+}
+
+.tradeflow-landing .closing-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 65px 32px;
+  border-radius: 22px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0, #215b43 0, transparent 68%), #0d3025;
+  color: white;
+}
+
+.tradeflow-landing .closing-panel::before,
+.tradeflow-landing .closing-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 460px;
+  height: 460px;
+  border: 1px solid #71a68520;
+  border-radius: 100px;
+  transform: rotate(35deg);
+}
+
+.tradeflow-landing .closing-panel::before {
+  left: -320px;
+  top: -10px;
+  box-shadow:
+    0 0 0 35px #71a68508,
+    0 0 0 70px #71a68508;
+}
+
+.tradeflow-landing .closing-panel::after {
+  right: -290px;
+  bottom: -80px;
+  box-shadow:
+    0 0 0 35px #71a68508,
+    0 0 0 70px #71a68508;
+}
+
+.tradeflow-landing .closing .eyebrow {
+  justify-content: center;
+  color: #a2c6ab;
+  margin-bottom: 23px;
+}
+
+.tradeflow-landing .closing h2 {
+  font-size: clamp(36px, 4.2vw, 55px);
+  font-weight: 500;
+  letter-spacing: -2px;
+  line-height: 1.13;
+}
+
+.tradeflow-landing .closing p {
+  margin: 20px auto 25px;
+  font-size: 15px;
+  color: #b3ccbb;
+  max-width: 490px;
+  line-height: 1.8;
+}
+
+.tradeflow-landing .closing .button {
+  background: #f3f8ec;
+  color: #183927;
+  border-color: #f3f8ec;
+}
+
+.tradeflow-landing .closing .button:hover {
+  background: #daebd4;
+}
+
+.tradeflow-landing .closing-note {
+  display: block;
+  font-size: 12px;
+  color: #a6c1ae;
+  margin-top: 15px;
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .closing {
+    padding-block: 44px;
+  }
+
+  .tradeflow-landing .closing-panel {
+    padding-block: 55px;
+  }
+
+  .tradeflow-landing .closing h2 {
+    font-size: 43px;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .closing {
+    padding-block: 32px;
+  }
+
+  .tradeflow-landing .closing-panel {
+    padding: 45px 23px;
+    border-radius: 16px;
+  }
+
+  .tradeflow-landing .closing .eyebrow {
+    font-size: 12px;
+    margin-bottom: 19px;
+  }
+
+  .tradeflow-landing .closing h2 {
+    font-size: 35px;
+    letter-spacing: -1.3px;
+  }
+
+  .tradeflow-landing .closing p {
+    font-size: 13px;
+    margin-block: 19px 24px;
+  }
+
+  .tradeflow-landing .closing .button {
+    font-size: 12px;
+    padding-inline: 22px;
+  }
+
+  .tradeflow-landing .closing-note {
+    font-size: 12px;
+  }
+}

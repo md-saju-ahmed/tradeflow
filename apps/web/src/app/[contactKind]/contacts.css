@@ -1,11 +1,11 @@
 .contact-directory {
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 16px;
   background: white;
 }
 .contact-directory .contact-filters {
   border: 0;
-  border-bottom: 1px solid #dbe6df;
+  border-bottom: 1px solid var(--brand-border);
   border-radius: 16px 16px 0 0;
 }
 .contact-filters > label {
@@ -32,7 +32,7 @@
 }
 .contact-list-heading p,
 .contact-list-footer {
-  color: #56675e;
+  color: var(--brand-muted);
   font-size: 14px;
 }
 .contact-directory .contact-table-scroll {
@@ -41,7 +41,7 @@
 }
 .contact-status-archived {
   background: #f1f4f2;
-  color: #56675e;
+  color: var(--brand-muted);
 }
 .contact-directory .contact-empty {
   display: grid;
@@ -60,8 +60,8 @@
   height: 64px;
   margin-bottom: 6px;
   border-radius: 18px;
-  background: #eaf4ee;
-  color: #176b54;
+  background: var(--brand-pale);
+  color: var(--brand-green);
 }
 .contact-empty .transaction-button {
   margin-top: 8px;

@@ -6,7 +6,7 @@
 }
 .transaction-workspace .inventory-pagination {
   justify-content: end;
-  color: #56675e;
+  color: var(--brand-muted);
 }
 .transaction-workspace .inventory-pagination a {
   display: inline-flex;
@@ -14,10 +14,10 @@
   justify-content: center;
   min-height: 44px;
   padding: 10px 18px;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 100px;
   background: white;
-  color: #17251f;
+  color: var(--brand-ink);
 }
 .transaction-workspace .report-table-scroll {
   border-radius: 16px;
@@ -32,8 +32,8 @@
   overflow-wrap: anywhere;
 }
 .transaction-workspace .report-table thead {
-  background: #f3faf6;
-  color: #56675e;
+  background: var(--brand-mint);
+  color: var(--brand-muted);
 }
 .transaction-workspace .report-table th {
   font-weight: 500;
@@ -51,13 +51,13 @@
 }
 .transaction-workspace .report-empty {
   padding: 36px 24px;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 16px;
   background: white;
   text-align: center;
 }
 .report-metric {
-  background: #f3faf6;
+  background: var(--brand-mint);
 }
 .report-total {
   margin-top: 10px;
@@ -71,7 +71,7 @@
 }
 .report-low-stock,
 .report-stock-ok {
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 100px;
   padding: 4px 10px;
   font-size: 13px;
@@ -82,12 +82,12 @@
   color: #805111;
 }
 .report-stock-ok {
-  background: #eaf4ee;
-  color: #176b54;
+  background: var(--brand-pale);
+  color: var(--brand-green);
 }
 .report-hub-card {
   padding: 0;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 16px;
   background: white;
   box-shadow: none;
@@ -102,7 +102,7 @@
   border-radius: inherit;
 }
 .report-hub-card a:hover {
-  background: #f3faf6;
+  background: var(--brand-mint);
 }
 .report-hub-icon {
   display: grid;
@@ -110,8 +110,8 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: #eaf4ee;
-  color: #176b54;
+  background: var(--brand-pale);
+  color: var(--brand-green);
   margin-bottom: 20px;
 }
 .report-hub-card h2 {
@@ -121,12 +121,12 @@
 .report-hub-card p {
   margin-top: 8px;
   margin-bottom: 20px;
-  color: #56675e;
+  color: var(--brand-muted);
   font-size: 15px;
 }
 .report-hub-action {
   margin-top: auto;
-  color: #176b54;
+  color: var(--brand-green);
   font-size: 14px;
   font-weight: 500;
 }

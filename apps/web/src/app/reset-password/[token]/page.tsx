@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AuthPanel } from "@/components/auth-panel";
+import { AuthEntry } from "@/components/auth-entry";
 import { IdentityForm } from "@/components/identity-form";
 import { confirmationField, passwordField } from "@/lib/identity-fields";
 
@@ -8,12 +8,20 @@ export default async function ResetPassword({
 }: PageProps<"/reset-password/[token]">) {
   const { token } = await params;
   return (
-    <AuthPanel title="Set a new password">
+    <AuthEntry
+      title="Set a new password"
+      description="Choose a strong password to get back to your workspace."
+    >
       {/^[A-Za-z0-9_-]{43}$/.test(token) ? (
         <IdentityForm
+          appearance="auth"
           fields={[
-            { ...passwordField, label: "New password" },
-            confirmationField,
+            {
+              ...passwordField,
+              label: "New password",
+              placeholder: "At least 12 characters",
+            },
+            { ...confirmationField, placeholder: "Re-enter your new password" },
           ]}
           endpoint="/auth/reset-password"
           submit="Reset password"
@@ -26,6 +34,6 @@ export default async function ResetPassword({
       <Link href="/forgot-password" className="text-sm text-primary">
         Request a new link
       </Link>
-    </AuthPanel>
+    </AuthEntry>
   );
 }

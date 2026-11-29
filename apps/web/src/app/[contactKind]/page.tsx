@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { Plus, ContactRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +12,16 @@ import { contactKind } from "@/lib/contact-server";
 import { contactKinds, type ContactSummary } from "@/lib/contacts";
 import { authenticatedGet } from "@/lib/current-account";
 
-export default async function Contacts({
+export default async function Contacts(props: PageProps<"/[contactKind]">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <ContactsContent {...props} />
+    </Suspense>
+  );
+}
+
+async function ContactsContent({
   params,
   searchParams,
 }: PageProps<"/[contactKind]">) {
@@ -59,7 +71,7 @@ export default async function Contacts({
         </Button>
       </header>
       <div className="contact-directory">
-        <form
+        <Form
           key={filters.toString()}
           action={path}
           className="transaction-filters contact-filters"
@@ -95,7 +107,7 @@ export default async function Contacts({
               Clear filters
             </Link>
           )}
-        </form>
+        </Form>
         <div className="contact-list-heading">
           <h2>{contactKinds[kind].title} directory</h2>
           <p>

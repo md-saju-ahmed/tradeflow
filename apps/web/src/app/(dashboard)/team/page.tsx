@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { UserPlus, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +17,16 @@ type Member = {
   status: string;
 };
 
-export default async function Team({ searchParams }: PageProps<"/team">) {
+export default async function Team(props: PageProps<"/team">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <TeamContent {...props} />
+    </Suspense>
+  );
+}
+
+async function TeamContent({ searchParams }: PageProps<"/team">) {
   const page = teamPage((await searchParams).page);
   const account = await currentAccount();
   const response = await authenticatedGet(`/members?offset=${(page - 1) * 25}`);
@@ -83,13 +94,15 @@ export default async function Team({ searchParams }: PageProps<"/team">) {
                   <th scope="row" className="px-4 py-3 font-medium">
                     {member.name}
                   </th>
-                  <td className="px-4 py-3">{member.email}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3" data-label="Email">
+                    {member.email}
+                  </td>
+                  <td className="px-4 py-3" data-label="Role">
                     <Badge variant="outline" className="team-role">
                       {roleLabels[member.role]}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 capitalize">
+                  <td className="px-4 py-3 capitalize" data-label="Status">
                     <Badge
                       variant="outline"
                       className="team-status"
@@ -99,7 +112,7 @@ export default async function Team({ searchParams }: PageProps<"/team">) {
                     </Badge>
                   </td>
                   {account.role === "owner" && (
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" data-label="Actions">
                       <MemberControls
                         id={member.id}
                         name={member.name}

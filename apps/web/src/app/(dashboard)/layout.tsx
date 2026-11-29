@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import ApplicationLoading from "@/components/application-loading";
 import { NotificationPreview } from "@/components/notification-preview";
 import { OrganizationSwitcher } from "@/components/organization-switcher";
 import {
@@ -14,11 +15,15 @@ import {
 import { roleLabels } from "@/lib/identity";
 import type { Inbox } from "@/lib/notifications";
 
-export default async function DashboardLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<ApplicationLoading />}>
+      <AuthorizedWorkspace>{children}</AuthorizedWorkspace>
+    </Suspense>
+  );
+}
+
+async function AuthorizedWorkspace({ children }: { children: ReactNode }) {
   const account = await currentAccount();
   if (!account.organization_id || !account.role) redirect("/onboarding");
   const [choices, response] = await Promise.all([

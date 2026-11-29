@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CatalogSelect } from "@/components/catalog-select";
@@ -12,7 +15,18 @@ import {
   type Purchase,
 } from "@/lib/purchases";
 
-export default async function PurchaseOrders({
+export default async function PurchaseOrders(
+  props: PageProps<"/purchase-orders">,
+) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <PurchaseOrdersContent {...props} />
+    </Suspense>
+  );
+}
+
+async function PurchaseOrdersContent({
   searchParams,
 }: PageProps<"/purchase-orders">) {
   const params = await searchParams;
@@ -59,7 +73,7 @@ export default async function PurchaseOrders({
           </Button>
         )}
       </header>
-      <form
+      <Form
         key={status}
         action="/purchase-orders"
         className="transaction-filters"
@@ -97,7 +111,7 @@ export default async function PurchaseOrders({
             Clear filters
           </Button>
         )}
-      </form>
+      </Form>
       {items.length ? (
         <div
           className="transaction-table-scroll"

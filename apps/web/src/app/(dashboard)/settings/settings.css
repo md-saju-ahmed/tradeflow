@@ -6,7 +6,7 @@
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: 32px;
   padding: 28px;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 16px;
   background: white;
   box-shadow: none;
@@ -26,12 +26,12 @@
   height: 40px;
   margin-bottom: 16px;
   border-radius: 12px;
-  background: #eaf4ee;
-  color: #176b54;
+  background: var(--brand-pale);
+  color: var(--brand-green);
 }
 .settings-panel-description {
   margin-top: 8px;
-  color: #56675e;
+  color: var(--brand-muted);
   font-size: 14px;
 }
 .settings-email {
@@ -40,7 +40,7 @@
 }
 .settings-email span {
   display: block;
-  color: #56675e;
+  color: var(--brand-muted);
   margin-bottom: 4px;
 }
 .settings-panel form {
@@ -66,17 +66,17 @@
   flex-shrink: 0;
 }
 .settings-preference-row [data-slot="switch"][data-unchecked] {
-  background: #82988a;
+  background: var(--brand-focus);
 }
 .settings-preference-row [data-slot="switch-thumb"] {
   background: white;
 }
 .settings-currency-note {
   padding: 14px 16px;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 12px;
-  background: #f3faf6;
-  color: #56675e;
+  background: var(--brand-mint);
+  color: var(--brand-muted);
   font-size: 14px;
 }
 .settings-lock {
@@ -84,10 +84,10 @@
   align-items: center;
   gap: 5px;
   padding: 3px 8px;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 100px;
-  background: #f3faf6;
-  color: #56675e;
+  background: var(--brand-mint);
+  color: var(--brand-muted);
   font-size: 12px;
   font-weight: 400;
 }

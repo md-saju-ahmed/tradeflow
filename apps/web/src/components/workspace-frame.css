@@ -1,14 +1,13 @@
 .workspace-shell {
-  --primary: #176b54;
+  --primary: var(--brand-green);
   --input: #a2b5aa;
   --background: #fff;
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
-  max-width: 1600px;
+  width: 100%;
   min-height: 100svh;
-  margin-inline: auto;
   background: #f8fbf9;
-  color: #17251f;
+  color: var(--brand-ink);
   line-height: 1.6;
 }
 .workspace-sidebar {
@@ -144,7 +143,7 @@
   gap: 12px 24px;
   min-height: 86px;
   padding: 16px 28px;
-  border-bottom: 1px solid #dbe6df;
+  border-bottom: 1px solid var(--brand-border);
   background: #fffffffa;
 }
 .workspace-header-start {
@@ -160,14 +159,14 @@
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 10px;
   background: white;
   color: #344d40;
   cursor: pointer;
 }
 .workspace-sidebar-toggle:hover {
-  background: #eaf4ee;
+  background: var(--brand-pale);
   border-color: #a2b5aa;
 }
 .workspace-location {
@@ -176,7 +175,7 @@
 .workspace-location > span {
   display: block;
   font-size: 11px;
-  color: #56675e;
+  color: var(--brand-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -230,7 +229,7 @@
   display: none;
 }
 .workspace-organization-menu > summary:hover {
-  background: #f3faf6;
+  background: var(--brand-mint);
 }
 .workspace-header-tools details > div {
   position: absolute;
@@ -240,15 +239,9 @@
   width: min(320px, calc(100vw - 48px));
   padding: 16px;
   background: white;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 12px;
   box-shadow: 0 14px 40px #0c302614;
-}
-.workspace-organization-popover select {
-  width: 100%;
-}
-.workspace-organization-popover form > div {
-  flex-wrap: wrap;
 }
 .workspace-header-tools summary {
   border-radius: 8px;
@@ -269,7 +262,7 @@
   background: white;
 }
 .workspace-header-tools .sign-out button:hover:not(:disabled) {
-  background: #f3faf6;
+  background: var(--brand-mint);
 }
 .workspace-header-tools .sign-out button:disabled {
   cursor: wait;
@@ -283,7 +276,7 @@
 .workspace-shell a:focus-visible,
 .workspace-shell button:focus-visible,
 .workspace-shell summary:focus-visible {
-  outline: 3px solid #176b54;
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
 .workspace-sidebar a:focus-visible,
@@ -297,7 +290,7 @@
   z-index: 100;
   padding: 12px 20px;
   background: white;
-  color: #176b54;
+  color: var(--brand-green);
   border-radius: 8px;
 }
 .workspace-skip:focus {
@@ -494,7 +487,7 @@
   padding: 0 3px;
   border: 2px solid white;
   border-radius: 100px;
-  background: #176b54;
+  background: var(--brand-green);
   color: white;
   font-size: 10px;
   line-height: 1;
@@ -513,12 +506,12 @@
   display: none;
 }
 .workspace-account-menu > summary:hover .workspace-avatar {
-  background: #176b54;
+  background: var(--brand-green);
 }
 .workspace-account-identity {
   padding: 0 10px 12px;
   margin-bottom: 8px;
-  border-bottom: 1px solid #dbe6df;
+  border-bottom: 1px solid var(--brand-border);
 }
 .workspace-account-identity p {
   font-size: 14px;
@@ -529,7 +522,7 @@
   display: block;
   margin-top: 2px;
   font-size: 12px;
-  color: #56675e;
+  color: var(--brand-muted);
 }
 .workspace-account-popover nav > a {
   display: flex;
@@ -542,7 +535,7 @@
   color: #344d40;
 }
 .workspace-account-popover nav > a:hover {
-  background: #f3faf6;
+  background: var(--brand-mint);
 }
 .workspace-header-tools .workspace-account-popover {
   width: min(260px, calc(100vw - 48px));

@@ -21,6 +21,7 @@ export function TransactionConfirmation({
   disabled,
   error,
   onConfirm,
+  triggerLabel,
 }: {
   label: string;
   description: string;
@@ -30,10 +31,17 @@ export function TransactionConfirmation({
   disabled: boolean;
   error: string;
   onConfirm: () => void;
+  triggerLabel?: string;
 }) {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!pending) onOpenChange(next);
+      }}
+    >
       <AlertDialogTrigger
+        aria-label={triggerLabel}
         disabled={disabled}
         render={<Button variant="outline" className="transaction-button" />}
       >
@@ -50,13 +58,13 @@ export function TransactionConfirmation({
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>
+          <AlertDialogCancel disabled={pending} className="transaction-button">
             Keep unchanged
           </AlertDialogCancel>
           <Button
             onClick={onConfirm}
             disabled={pending}
-            className="transaction-danger"
+            className="transaction-button transaction-danger"
           >
             {pending ? "Working..." : label}
           </Button>

@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { DetailLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -221,7 +224,16 @@ type ReportData = (
   FinancialReport | ValuationReport | { items: ThresholdRow[] }
 ) & { has_more: boolean };
 
-export default async function Report({
+export default async function Report(props: PageProps<"/reports/[report]">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<DetailLoading />}>
+      <ReportContent {...props} />
+    </Suspense>
+  );
+}
+
+async function ReportContent({
   params,
   searchParams,
 }: PageProps<"/reports/[report]">) {
@@ -299,7 +311,7 @@ export default async function Report({
           </Link>
         )}
       </header>
-      <form
+      <Form
         key={filters.toString()}
         action={path}
         className="transaction-filters report-filters"
@@ -343,7 +355,7 @@ export default async function Report({
         >
           {financial ? "All dates" : "Clear filters"}
         </Button>
-      </form>
+      </Form>
       {financial && (
         <p className="text-sm text-muted-foreground">
           {reportRangeLabel(filters)}

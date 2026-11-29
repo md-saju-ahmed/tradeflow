@@ -1,11 +1,11 @@
 .warehouse-workspace {
-  --primary: #17251f;
-  --ring: #82988a;
+  --primary: var(--brand-ink);
+  --ring: var(--brand-focus);
   --input: #cad9cf;
   --muted: #f3f7f4;
-  --muted-foreground: #56675e;
-  --border: #dbe6df;
-  color: #17251f;
+  --muted-foreground: var(--brand-muted);
+  --border: var(--brand-border);
+  color: var(--brand-ink);
   min-width: 0;
   line-height: 1.6;
 }
@@ -20,7 +20,7 @@
   text-decoration: none;
 }
 .warehouse-workspace a:hover {
-  color: #176b54;
+  color: var(--brand-green);
 }
 .warehouse-workspace .warehouse-button {
   min-height: 44px;
@@ -32,11 +32,11 @@
 .warehouse-workspace
   :is(input, textarea, [data-slot="select-trigger"]):focus-visible {
   outline: none;
-  border-color: #82988a;
+  border-color: var(--brand-focus);
   box-shadow: 0 0 0 3px #17251f14;
 }
 .warehouse-workspace :is(a, button, summary, [tabindex]):focus-visible {
-  outline: 2px solid #82988a;
+  outline: 2px solid var(--brand-focus);
   outline-offset: 3px;
 }
 .warehouse-workspace [data-slot="select-trigger"] {
@@ -48,16 +48,16 @@
     monospace;
   letter-spacing: 1.2px;
   text-transform: uppercase;
-  color: #176b54;
+  color: var(--brand-green);
   margin-bottom: 10px;
 }
 .warehouse-description {
   margin-top: 10px;
-  color: #56675e;
+  color: var(--brand-muted);
   font-size: 15px;
 }
 .warehouse-panel {
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 16px;
   background: white;
   box-shadow: none;
@@ -68,8 +68,8 @@
   align-items: end;
   gap: 16px;
   padding: 24px;
-  background: #f3faf6;
-  border-bottom: 1px solid #dbe6df;
+  background: var(--brand-mint);
+  border-bottom: 1px solid var(--brand-border);
   border-radius: 16px 16px 0 0;
 }
 .warehouse-filters label {
@@ -95,7 +95,7 @@
 }
 .warehouse-table thead {
   background: #f8fbf9;
-  color: #56675e;
+  color: var(--brand-muted);
 }
 .warehouse-table th {
   font-weight: 500;
@@ -120,14 +120,14 @@
 .warehouse-status {
   border-radius: 100px;
   padding: 4px 10px;
-  background: #eaf4ee;
-  color: #176b54;
-  border: 1px solid #dbe6df;
+  background: var(--brand-pale);
+  color: var(--brand-green);
+  border: 1px solid var(--brand-border);
   text-transform: capitalize;
 }
 .warehouse-status-inactive {
   background: #f1f4f2;
-  color: #56675e;
+  color: var(--brand-muted);
 }
 .warehouse-form,
 .warehouse-attributes {

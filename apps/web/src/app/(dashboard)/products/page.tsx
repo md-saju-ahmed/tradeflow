@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { PackageSearch, Plus, Search, Settings2 } from "lucide-react";
 import { CatalogSelect } from "@/components/catalog-select";
@@ -8,9 +11,16 @@ import { price, type ProductPage } from "@/lib/catalog";
 import { catalogDefinitions } from "@/lib/catalog-server";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 
-export default async function Products({
-  searchParams,
-}: PageProps<"/products">) {
+export default async function Products(props: PageProps<"/products">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <ProductsContent {...props} />
+    </Suspense>
+  );
+}
+
+async function ProductsContent({ searchParams }: PageProps<"/products">) {
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.slice(0, 120) : "";
   const status =
@@ -78,7 +88,7 @@ export default async function Products({
         )}
       </header>
       <div className="products-panel">
-        <form
+        <Form
           key={filters.toString()}
           action="/products"
           className="products-filters"
@@ -136,7 +146,7 @@ export default async function Products({
               Clear filters
             </Link>
           )}
-        </form>
+        </Form>
         <div className="products-list-heading">
           <h2>Product catalog</h2>
           <p>

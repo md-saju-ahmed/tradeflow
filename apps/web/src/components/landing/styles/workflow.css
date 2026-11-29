@@ -1,0 +1,431 @@
+.tradeflow-landing .workflow {
+  background: white;
+  padding: 88px 0 92px;
+}
+
+.tradeflow-landing .workflow .center-heading {
+  max-width: 760px;
+}
+
+.tradeflow-landing .workflow .section-copy {
+  max-width: 620px;
+}
+
+.tradeflow-landing .process-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 45px;
+}
+
+.tradeflow-landing .process-card {
+  grid-column: span 2;
+  border: 1px solid #dde7df;
+  border-radius: 14px;
+  background: #fbfdfb;
+  padding: 25px 23px 0;
+  overflow: hidden;
+}
+
+.tradeflow-landing .process-icon {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 9px;
+  border: 1px solid #dbe6dd;
+  background: white;
+  color: #4b6e57;
+  margin-bottom: 19px;
+}
+
+.tradeflow-landing .process-card h3 {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.4px;
+}
+
+.tradeflow-landing .process-card > p {
+  margin-top: 9px;
+  font-size: 1rem;
+  color: var(--muted);
+  line-height: 1.8;
+  min-height: 70px;
+}
+
+.tradeflow-landing .process-visual {
+  margin-top: 24px;
+  min-height: 153px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.tradeflow-landing .mini-document {
+  width: 100%;
+  padding: 16px;
+  background: white;
+  border: 1px solid #dae5dc;
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  box-shadow: 0 4px 15px #173b2405;
+}
+
+.tradeflow-landing .mini-document-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tradeflow-landing .doc-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+  font-size: 12px;
+  color: #5a7061;
+}
+
+.tradeflow-landing .doc-line + .doc-line {
+  margin-top: 9px;
+}
+
+.tradeflow-landing .doc-line strong {
+  font-weight: 500;
+  color: #2c4935;
+}
+
+.tradeflow-landing .doc-total {
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px dashed #dce6df;
+  color: #41644c;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.tradeflow-landing .doc-total strong {
+  font-weight: 600;
+}
+
+.tradeflow-landing .receipt {
+  width: 100%;
+  margin-bottom: 17px;
+  background: #f0f6ef;
+  border: 1px solid #d8e5d8;
+  border-radius: 9px;
+  padding: 16px;
+}
+
+.tradeflow-landing .receipt-label {
+  font-size: 12px;
+  color: #52665a;
+  display: flex;
+  justify-content: space-between;
+}
+
+.tradeflow-landing .receipt strong {
+  display: block;
+  margin: 10px 0;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.7px;
+}
+
+.tradeflow-landing .receipt strong small {
+  font-size: 12px;
+  color: #52665a;
+  font-weight: 400;
+}
+
+.tradeflow-landing .progress {
+  background: #dce9dc;
+  height: 6px;
+  border-radius: 100px;
+  overflow: hidden;
+}
+
+.tradeflow-landing .progress span {
+  display: block;
+  width: 60%;
+  height: 100%;
+  background: #648c63;
+  border-radius: inherit;
+}
+
+.tradeflow-landing .receipt-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #52665a;
+  margin-top: 9px;
+}
+
+.tradeflow-landing .allocation {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  margin-bottom: 18px;
+  border: 1px solid #d8e4da;
+  border-radius: 10px;
+  background: white;
+  overflow: hidden;
+}
+
+.tradeflow-landing .allocation div {
+  text-align: center;
+  padding: 18px 4px;
+  border-right: 1px solid #e5ece6;
+}
+
+.tradeflow-landing .allocation div:last-child {
+  background: #eaf3eb;
+  border: 0;
+}
+
+.tradeflow-landing .allocation span {
+  font-size: 12px;
+  color: #52665a;
+  display: block;
+}
+
+.tradeflow-landing .allocation strong {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+
+.tradeflow-landing .process-wide {
+  grid-column: span 3;
+  padding-bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+  min-height: 260px;
+}
+
+.tradeflow-landing .process-wide > div:first-child {
+  padding-bottom: 24px;
+}
+
+.tradeflow-landing .process-wide .process-visual {
+  margin: 45px -2px 0 0;
+  min-height: 0;
+  align-self: end;
+}
+
+.tradeflow-landing .process-wide p {
+  font-size: 1rem;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-top: 9px;
+}
+
+.tradeflow-landing .invoice-total {
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  line-height: 1.3;
+  margin-top: 15px;
+}
+
+.tradeflow-landing .invoice-label {
+  font-size: 12px;
+  color: #52665a;
+}
+
+@media (max-width: 1050px) {
+  .tradeflow-landing .process-card {
+    padding-inline: 19px;
+  }
+
+  .tradeflow-landing .process-wide {
+    gap: 13px;
+  }
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .workflow {
+    padding-block: 65px;
+  }
+
+  .tradeflow-landing .process-grid {
+    gap: 14px;
+    margin-top: 33px;
+  }
+
+  .tradeflow-landing .process-card {
+    padding: 21px 16px 0;
+  }
+
+  .tradeflow-landing .process-card h3 {
+    font-size: 15px;
+  }
+
+  .tradeflow-landing .process-card > p {
+    font-size: 1rem;
+    min-height: 90px;
+  }
+
+  .tradeflow-landing .process-visual {
+    min-height: 145px;
+    margin-top: 20px;
+  }
+
+  .tradeflow-landing .mini-document {
+    padding: 12px;
+  }
+
+  .tradeflow-landing .mini-document-header {
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .receipt {
+    padding: 12px;
+  }
+
+  .tradeflow-landing .receipt-label {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .receipt strong {
+    font-size: 23px;
+  }
+
+  .tradeflow-landing .receipt-foot {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .allocation strong {
+    font-size: 23px;
+  }
+
+  .tradeflow-landing .allocation span {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .process-wide {
+    gap: 16px;
+  }
+
+  .tradeflow-landing .process-wide p {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .workflow {
+    padding-block: 56px;
+  }
+
+  .tradeflow-landing .process-grid {
+    grid-template-columns: 1fr;
+    gap: 17px;
+    margin-top: 30px;
+  }
+
+  .tradeflow-landing .process-card,
+  .tradeflow-landing .process-wide {
+    grid-column: auto;
+    padding: 24px 23px 0;
+  }
+
+  .tradeflow-landing .process-card {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .tradeflow-landing .process-icon {
+    margin-bottom: 16px;
+  }
+
+  .tradeflow-landing .process-card h3 {
+    font-size: 19px;
+  }
+
+  .tradeflow-landing .process-card > p,
+  .tradeflow-landing .process-wide p {
+    font-size: 1rem;
+    min-height: 0;
+    line-height: 1.8;
+  }
+
+  .tradeflow-landing .process-visual {
+    min-height: 145px;
+    margin-top: 21px;
+    padding-inline: 10px;
+  }
+
+  .tradeflow-landing .mini-document {
+    padding: 16px;
+  }
+
+  .tradeflow-landing .mini-document-header {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .doc-line {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .receipt {
+    padding: 17px;
+    margin-bottom: 23px;
+  }
+
+  .tradeflow-landing .receipt-label {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .receipt strong {
+    font-size: 27px;
+  }
+
+  .tradeflow-landing .receipt-foot {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .allocation {
+    margin-bottom: 24px;
+  }
+
+  .tradeflow-landing .allocation strong {
+    font-size: 29px;
+  }
+
+  .tradeflow-landing .allocation span {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .process-wide {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    min-height: 0;
+  }
+
+  .tradeflow-landing .process-wide > div:first-child {
+    padding-bottom: 0;
+  }
+
+  .tradeflow-landing .process-wide .process-visual {
+    margin: 24px 0 0;
+    padding-inline: 10px;
+    min-height: 130px;
+    width: 100%;
+  }
+
+  .tradeflow-landing .process-wide .mini-document {
+    max-width: none;
+  }
+
+  .tradeflow-landing .invoice-total {
+    font-size: 28px;
+  }
+}
