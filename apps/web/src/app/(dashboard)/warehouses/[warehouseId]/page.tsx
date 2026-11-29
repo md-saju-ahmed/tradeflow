@@ -13,18 +13,19 @@ export default async function WarehouseDetails({
   ]);
   return (
     <section className="space-y-5">
-      <Link href="/warehouses" className="text-sm text-primary underline">
+      <Link
+        href="/warehouses"
+        className="inline-flex min-h-11 items-center text-sm font-medium"
+      >
         Back to warehouses
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="min-w-0 break-words text-3xl font-semibold">
-          {warehouse.name}
-        </h1>
+        <h1 className="min-w-0 break-words font-medium">{warehouse.name}</h1>
         {(role === "owner" || role === "manager") && (
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href={"/warehouses/" + warehouse.id + "/edit"}
-              className="text-primary underline"
+              className="inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-medium"
             >
               Edit warehouse
             </Link>
@@ -34,7 +35,7 @@ export default async function WarehouseDetails({
           </div>
         )}
       </header>
-      <dl className="max-w-2xl divide-y rounded-lg border bg-card px-5">
+      <dl className="warehouse-panel warehouse-attributes divide-y">
         {[
           ["Code", warehouse.code],
           ["Status", warehouse.status === "active" ? "Active" : "Inactive"],
@@ -55,13 +56,13 @@ export default async function WarehouseDetails({
       >
         <Link
           href={`/inventory/balances?warehouse_id=${warehouse.id}`}
-          className="underline"
+          className="inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-medium"
         >
           Stock balances
         </Link>
         <Link
           href={`/inventory?warehouse_id=${warehouse.id}`}
-          className="underline"
+          className="inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-medium"
         >
           Stock movements
         </Link>

@@ -15,11 +15,14 @@ export default async function EditWarehouse({
     <section className="space-y-5">
       <Link
         href={"/warehouses/" + warehouse.id}
-        className="text-sm text-primary underline"
+        className="inline-flex min-h-11 items-center text-sm font-medium"
       >
         Back to warehouse
       </Link>
-      <h1 className="text-3xl font-semibold">Edit warehouse</h1>
+      <h1 className="font-medium">Edit warehouse</h1>
+      <p className="warehouse-description">
+        Update the name, code, and address for this location.
+      </p>
       <WarehouseForm warehouse={warehouse} />
     </section>
   );

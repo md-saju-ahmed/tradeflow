@@ -78,3 +78,6 @@ developer working with an AI coding agent.
 - Once the human confirms the result, **propose a Conventional Commit
   message**. The human marks the item complete, reviews, stages,
   commits, and pushes.
+- Keep ordinary dropdowns non-modal so opening them does not lock page
+  scrolling. When adding or changing dropdowns, verify background page
+  scrolling, dropdown-list scrolling, keyboard selection, and dismissal.
