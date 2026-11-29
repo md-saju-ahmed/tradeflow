@@ -1,12 +1,17 @@
 "use client";
 
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { TransactionConfirmation } from "@/components/transaction-confirmation";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { identityRequest } from "@/lib/identity";
 import { contactKinds, type Contact, type ContactKind } from "@/lib/contacts";
 
-const field =
-  "min-h-11 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-2 focus-visible:outline-primary";
+const field = "min-h-11 w-full";
 const labels = [
   ["name", "Business or contact name", "text"],
   ["contact_person", "Contact person", "text"],
@@ -50,15 +55,13 @@ export function ContactEditor({
     }
   }
   return (
-    <form
-      onSubmit={save}
-      className="max-w-xl space-y-4 rounded-lg border bg-card p-5"
-    >
+    <form onSubmit={save} className="transaction-panel max-w-3xl space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         {labels.map(([key, label, type]) => (
-          <label key={key} className="grid gap-1.5 text-sm font-medium">
-            {label}
-            <input
+          <div key={key} className="grid gap-1.5 text-sm font-medium">
+            <Label htmlFor={"contact-" + key}>{label}</Label>
+            <Input
+              id={"contact-" + key}
               className={field}
               name={key}
               type={type}
@@ -66,33 +69,43 @@ export function ContactEditor({
               required={key === "name"}
               maxLength={key === "email" ? 254 : 120}
             />
-          </label>
+          </div>
         ))}
       </div>
       {(["address", "notes"] as const).map((key) => (
-        <label key={key} className="grid gap-1.5 text-sm font-medium">
-          {key === "address" ? "Address" : "Notes"}
-          <textarea
+        <div key={key} className="grid gap-1.5 text-sm font-medium">
+          <Label htmlFor={"contact-" + key}>
+            {key === "address" ? "Address" : "Notes"}
+          </Label>
+          <Textarea
+            id={"contact-" + key}
             className={field + " py-2"}
             name={key}
             defaultValue={contact?.[key]}
             rows={3}
             maxLength={2000}
           />
-        </label>
+        </div>
       ))}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-      >
-        {pending ? "Saving…" : "Save " + singular}
-      </button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={pending} className="transaction-button">
+          {pending ? "Saving…" : "Save " + singular}
+        </Button>
+        <Button
+          variant="outline"
+          className="transaction-button"
+          render={
+            <Link href={"/" + kind + (contact ? "/" + contact.id : "")} />
+          }
+        >
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }
@@ -107,19 +120,14 @@ export function ArchiveContact({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
   async function archive() {
-    if (
-      !window.confirm(
-        "Archive " +
-          contact.name +
-          "? The contact will remain available to view.",
-      )
-    )
-      return;
     setPending(true);
     setError("");
     try {
       await identityRequest("/" + kind + "/" + contact.id + "/archive", "POST");
+      setOpen(false);
+      setPending(false);
       router.refresh();
     } catch (error) {
       setError(
@@ -129,20 +137,15 @@ export function ArchiveContact({
     }
   }
   return (
-    <div>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={archive}
-        className="min-h-11 rounded-md px-3 text-sm text-destructive underline focus-visible:outline-2 disabled:opacity-60"
-      >
-        Archive {contactKinds[kind].singular}
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+    <TransactionConfirmation
+      label={"Archive " + contactKinds[kind].singular}
+      description={`Archive ${contact.name}? The contact will remain available to view in your directory and history.`}
+      open={open}
+      onOpenChange={setOpen}
+      pending={pending}
+      disabled={pending}
+      error={error}
+      onConfirm={() => void archive()}
+    />
   );
 }

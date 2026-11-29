@@ -17,13 +17,14 @@ export default async function NewContact({
   )
     return <ContactDenied />;
   return (
-    <section className="space-y-5">
-      <Link href={"/" + kind} className="text-sm text-primary underline">
+    <section className="contact-page transaction-page space-y-7">
+      <Link href={"/" + kind} className="transaction-back">
         Back to {kind}
       </Link>
-      <h1 className="text-3xl font-semibold">
-        New {contactKinds[kind].singular}
-      </h1>
+      <h1 className="transaction-title">New {contactKinds[kind].singular}</h1>
+      <p className="transaction-description">
+        Add the contact details your team needs for their next order.
+      </p>
       <ContactEditor kind={kind} />
     </section>
   );
