@@ -10,20 +10,20 @@ export default async function ProductDetail({
   const canEdit =
     product.cost_price !== undefined && product.status === "active";
   return (
-    <section className="space-y-5">
-      <Link href="/products" className="text-sm text-primary underline">
+    <section className="catalog-route space-y-6">
+      <Link href="/products" className="products-text-link">
         Back to products
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="break-words text-3xl font-semibold">{product.name}</h1>
+          <h1 className="catalog-title break-words">{product.name}</h1>
           <p className="mt-1 text-muted-foreground">SKU {product.sku}</p>
         </div>
         {canEdit && (
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href={"/products/" + product.id + "/edit"}
-              className="text-primary underline"
+              className="products-button products-button-secondary"
             >
               Edit product
             </Link>
@@ -31,7 +31,7 @@ export default async function ProductDetail({
           </div>
         )}
       </header>
-      <dl className="max-w-2xl divide-y rounded-lg border bg-card px-5">
+      <dl className="catalog-attributes divide-y">
         {[
           ["Status", product.status === "active" ? "Active" : "Archived"],
           ["Category", product.category ?? "Uncategorized"],
@@ -57,13 +57,13 @@ export default async function ProductDetail({
       >
         <Link
           href={`/inventory/balances?product_id=${product.id}`}
-          className="underline"
+          className="products-button products-button-secondary"
         >
           Stock balances
         </Link>
         <Link
           href={`/inventory?product_id=${product.id}`}
-          className="underline"
+          className="products-button products-button-secondary"
         >
           Stock movements
         </Link>

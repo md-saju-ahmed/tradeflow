@@ -1,4 +1,5 @@
-import { IdentityForm } from "@/components/identity-form";
+import { CatalogDefinitionForm } from "@/components/catalog-definition-form";
+import { Card } from "@/components/ui/card";
 import type { Definition } from "@/lib/catalog";
 
 export function CatalogDefinitions({
@@ -13,17 +14,15 @@ export function CatalogDefinitions({
   entries: Definition[];
 }) {
   return (
-    <section className="space-y-4 rounded-lg border bg-card p-5">
+    <Card className="catalog-settings-card space-y-4 p-6">
       <h2 className="text-xl font-semibold">{title}</h2>
       <details className="space-y-3">
         <summary className="cursor-pointer text-primary">
           Add {singular}
         </summary>
-        <IdentityForm
-          fields={[{ name: "name", label: "Name", maximum: 120 }]}
+        <CatalogDefinitionForm
           endpoint={"/catalog/" + kind}
           submit={"Add " + singular}
-          success="Entry added."
         />
       </details>
       {entries.length ? (
@@ -34,17 +33,10 @@ export function CatalogDefinitions({
                 <summary className="cursor-pointer break-words">
                   {entry.name}
                 </summary>
-                <IdentityForm
-                  fields={[
-                    {
-                      name: "name",
-                      label: "Name",
-                      maximum: 120,
-                      value: entry.name,
-                    },
-                  ]}
+                <CatalogDefinitionForm
                   endpoint={"/catalog/" + kind + "/" + entry.id}
                   method="PUT"
+                  value={entry.name}
                   submit="Save name"
                 />
               </details>
@@ -54,6 +46,6 @@ export function CatalogDefinitions({
       ) : (
         <p className="text-sm text-muted-foreground">No entries yet.</p>
       )}
-    </section>
+    </Card>
   );
 }
