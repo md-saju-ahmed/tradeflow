@@ -34,11 +34,20 @@ export default async function InventoryMovements({
     ? await response.json()
     : null;
   return (
-    <section className="space-y-5">
+    <section className="transaction-page space-y-7">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Stock movements</h1>
+        <div>
+          <p className="transaction-eyebrow">Inventory ledger</p>
+          <h1 className="transaction-title">Stock movements</h1>
+          <p className="transaction-description">
+            Follow every stock change, from receiving to fulfillment.
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/inventory/balances" className="text-primary underline">
+          <Link
+            href="/inventory/balances"
+            className="transaction-button border bg-white"
+          >
             Stock balances
           </Link>
           {(role === "owner" ||
@@ -47,13 +56,13 @@ export default async function InventoryMovements({
             <>
               <Link
                 href="/inventory/adjustments/new"
-                className="text-primary underline"
+                className="transaction-button border bg-white"
               >
                 New adjustment
               </Link>
               <Link
                 href="/inventory/transfers/new"
-                className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+                className="transaction-button transaction-primary"
               >
                 New transfer
               </Link>
@@ -67,8 +76,13 @@ export default async function InventoryMovements({
           Check that the date range is valid.
         </p>
       ) : data.items.length ? (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
+        <div
+          className="transaction-table-scroll"
+          role="region"
+          aria-label="Inventory records"
+          tabIndex={0}
+        >
+          <table className="transaction-table">
             <thead className="bg-muted">
               <tr>
                 {[
@@ -107,7 +121,7 @@ export default async function InventoryMovements({
                   <td className="px-4 py-3">
                     <Link
                       href={"/products/" + item.product_id}
-                      className="text-primary underline"
+                      className="transaction-link"
                     >
                       {item.product}
                     </Link>
@@ -116,7 +130,7 @@ export default async function InventoryMovements({
                   <td className="px-4 py-3">
                     <Link
                       href={"/warehouses/" + item.warehouse_id}
-                      className="text-primary underline"
+                      className="transaction-link"
                     >
                       {item.warehouse}
                     </Link>
@@ -146,7 +160,10 @@ export default async function InventoryMovements({
           </table>
         </div>
       ) : (
-        <p>No stock movements match these filters.</p>
+        <div className="transaction-empty">
+          <h2>No stock movements match these filters.</h2>
+          <p>Try another product, warehouse, movement type, or date range.</p>
+        </div>
       )}
       {data && (
         <InventoryPagination

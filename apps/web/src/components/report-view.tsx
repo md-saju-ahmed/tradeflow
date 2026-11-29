@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import type { ReactNode } from "react";
 
 export const reportField =
@@ -10,7 +11,7 @@ export function ReportDateFields({ filters }: { filters: URLSearchParams }) {
     <>
       <label className="grid gap-1 text-sm">
         Start date (UTC)
-        <input
+        <Input
           type="date"
           name="start"
           className={reportField}
@@ -19,7 +20,7 @@ export function ReportDateFields({ filters }: { filters: URLSearchParams }) {
       </label>
       <label className="grid gap-1 text-sm">
         End date (UTC)
-        <input
+        <Input
           type="date"
           name="end"
           className={reportField}
@@ -42,10 +43,17 @@ export function ReportTable({
   empty: string;
 }) {
   if (!rows.length)
-    return <p className="text-sm text-muted-foreground">{empty}</p>;
+    return (
+      <p className="report-empty text-sm text-muted-foreground">{empty}</p>
+    );
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
-      <table className="w-full text-left text-sm">
+    <div
+      className="report-table-scroll overflow-x-auto rounded-lg border bg-card"
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+    >
+      <table className="report-table w-full text-left text-sm">
         <caption className="sr-only">{label}</caption>
         <thead className="bg-muted">
           <tr>

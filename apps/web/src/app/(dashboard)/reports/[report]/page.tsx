@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { CatalogSelect } from "@/components/catalog-select";
 import { notFound } from "next/navigation";
 import { CatalogDenied } from "@/components/catalog-denied";
 import { InventoryPagination } from "@/components/inventory-filters";
 import { ReportExport } from "@/components/report-export";
 import {
-  reportButton,
   ReportDateFields,
   reportField,
   ReportTable,
@@ -48,7 +51,7 @@ function FinancialResults({
     <>
       <dl className="grid gap-3 sm:grid-cols-2">
         {data.totals.map(({ currency, total, count }) => (
-          <div key={currency} className="rounded-lg border bg-card p-4">
+          <div key={currency} className="report-metric transaction-panel">
             <dt className="text-sm text-muted-foreground">
               {count}{" "}
               {sales
@@ -59,14 +62,14 @@ function FinancialResults({
                   ? "accepted receipt"
                   : "accepted receipts"}
             </dt>
-            <dd className="text-xl font-semibold tabular-nums wrap-break-word">
+            <dd className="text-lg font-medium tabular-nums wrap-break-word">
               {purchaseAmount(total, currency)}
             </dd>
           </div>
         ))}
       </dl>
       {data.trend.length > 0 && (
-        <section className="space-y-3 rounded-lg border bg-card p-4">
+        <section className="report-trend transaction-panel space-y-5">
           <h2 className="font-semibold">
             Daily {sales ? "sales" : "purchases"}
           </h2>
@@ -99,7 +102,7 @@ function FinancialResults({
                       </time>
                       <div aria-hidden="true" className="h-2 rounded bg-muted">
                         <div
-                          className="h-full rounded bg-primary"
+                          className="h-full rounded bg-[#176b54]"
                           style={{
                             width: maximum
                               ? `${(Number(item.total) / maximum) * 100}%`
@@ -137,7 +140,7 @@ function FinancialResults({
             <Link
               key="document"
               href={`/${sales ? "invoices" : "purchase-orders"}/${item.source_id}`}
-              className="text-primary underline"
+              className="transaction-link"
             >
               {sales ? invoiceNumber(item.number) : purchaseNumber(item.number)}
             </Link>,
@@ -169,9 +172,9 @@ type ValuationReport = {
 function ValuationResults({ data }: { data: ValuationReport }) {
   return (
     <>
-      <div className="space-y-1 rounded-lg border bg-card p-4">
+      <div className="report-metric transaction-panel space-y-2">
         <h2 className="text-sm text-muted-foreground">Estimated stock value</h2>
-        <p className="text-xl font-semibold tabular-nums">
+        <p className="text-lg font-medium tabular-nums">
           {purchaseAmount(data.total, data.currency)}
         </p>
         <p className="text-sm text-muted-foreground">
@@ -188,7 +191,7 @@ function ValuationResults({ data }: { data: ValuationReport }) {
             <Link
               key="warehouse"
               href={`/warehouses/${item.warehouse_id}`}
-              className="text-primary underline"
+              className="transaction-link"
             >
               {item.warehouse} ({item.warehouse_code})
             </Link>,
@@ -268,29 +271,46 @@ export default async function Report({
   const data: ReportData | null = response ? await response.json() : null;
 
   return (
-    <section className="space-y-5">
+    <section className="transaction-page space-y-7">
       <Link
         href={manage ? "/reports" : "/dashboard"}
-        className="text-sm text-primary underline"
+        className="transaction-back"
       >
         {manage ? "Back to reports" : "Back to dashboard"}
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-3xl font-semibold">{reportNames[kind]}</h1>
+        <div>
+          <p className="transaction-eyebrow">Operational insights</p>
+          <h1 className="transaction-title">{reportNames[kind]}</h1>
+          <p className="transaction-description">
+            {financial
+              ? "Review recorded activity and totals for your selected period."
+              : lowStock
+                ? "Find products below their warehouse stock thresholds."
+                : "Review estimated stock value by warehouse and category."}
+          </p>
+        </div>
         {lowStock && manage && (
-          <Link href="/purchase-orders/new" className={reportButton}>
+          <Link
+            href="/purchase-orders/new"
+            className="transaction-button transaction-primary"
+          >
             New purchase order
           </Link>
         )}
       </header>
-      <form action={path} className="flex flex-wrap items-end gap-3">
+      <form
+        key={filters.toString()}
+        action={path}
+        className="transaction-filters report-filters"
+      >
         {financial ? (
           <ReportDateFields filters={filters} />
         ) : (
           fields.map((field) => (
             <label key={field} className="grid gap-1 text-sm capitalize">
               {field}
-              <input
+              <Input
                 name={field}
                 maxLength={120}
                 defaultValue={filters.get(field) ?? ""}
@@ -302,19 +322,27 @@ export default async function Report({
         {lowStock && manage && (
           <label className="grid gap-1 text-sm">
             Show
-            <select
+            <CatalogSelect
               name="configured"
+              label="Show"
               defaultValue={filters.get("configured") ?? ""}
-              className={reportField}
-            >
-              <option value="">Below threshold</option>
-              <option value="true">All configured thresholds</option>
-            </select>
+              options={[
+                { value: "", label: "Below threshold" },
+                { value: "true", label: "All configured thresholds" },
+              ]}
+            />
           </label>
         )}
-        <button className={reportButton} type="submit">
+        <Button className="transaction-button" type="submit">
           Apply filters
-        </button>
+        </Button>
+        <Button
+          variant="ghost"
+          className="transaction-button"
+          render={<Link href={financial ? `${path}?start=&end=` : path} />}
+        >
+          {financial ? "All dates" : "Clear filters"}
+        </Button>
       </form>
       {financial && (
         <p className="text-sm text-muted-foreground">
@@ -353,14 +381,22 @@ export default async function Report({
                   <Link
                     key="product"
                     href={`/products/${item.product_id}`}
-                    className="text-primary underline"
+                    className="transaction-link"
                   >
                     {item.product} ({item.sku})
                   </Link>,
                   `${item.warehouse} (${item.warehouse_code})`,
                   `${quantity(item.available)} ${item.unit}`,
                   `${quantity(item.threshold)} ${item.unit}`,
-                  item.low_stock ? "Low stock" : "At or above threshold",
+                  <Badge
+                    key="status"
+                    variant="outline"
+                    className={
+                      item.low_stock ? "report-low-stock" : "report-stock-ok"
+                    }
+                  >
+                    {item.low_stock ? "Low stock" : "At or above threshold"}
+                  </Badge>,
                 ],
               }))}
             />

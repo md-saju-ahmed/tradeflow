@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import {
   InventoryFilters,
@@ -17,17 +18,28 @@ export default async function InventoryBalances({
   if (!response.ok) throw new Error("Unable to load stock balances.");
   const { items, has_more }: InventoryPage<Balance> = await response.json();
   return (
-    <section className="space-y-5">
+    <section className="transaction-page space-y-7">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Stock balances</h1>
-        <Link href="/inventory" className="text-primary underline">
+        <div>
+          <p className="transaction-eyebrow">Your stock at a glance</p>
+          <h1 className="transaction-title">Stock balances</h1>
+          <p className="transaction-description">
+            Review on-hand, reserved, and available stock by location.
+          </p>
+        </div>
+        <Link href="/inventory" className="transaction-link">
           Stock movements
         </Link>
       </header>
       <InventoryFilters filters={filters} />
       {items.length ? (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
+        <div
+          className="transaction-table-scroll"
+          role="region"
+          aria-label="Inventory records"
+          tabIndex={0}
+        >
+          <table className="transaction-table">
             <thead className="bg-muted">
               <tr>
                 {[
@@ -54,21 +66,24 @@ export default async function InventoryBalances({
                   <th scope="row" className="px-4 py-3 font-medium">
                     <Link
                       href={"/products/" + item.product_id}
-                      className="text-primary underline"
+                      className="transaction-link"
                     >
                       {item.product}
                     </Link>
                     <div className="text-muted-foreground">{item.sku}</div>
                     {item.low_stock && (
-                      <span className="inline-block rounded bg-muted px-2 py-1 text-xs">
+                      <Badge
+                        variant="outline"
+                        className="report-low-stock mt-2"
+                      >
                         Low stock
-                      </span>
+                      </Badge>
                     )}
                   </th>
                   <td className="px-4 py-3">
                     <Link
                       href={"/warehouses/" + item.warehouse_id}
-                      className="text-primary underline"
+                      className="transaction-link"
                     >
                       {item.warehouse}
                     </Link>
@@ -92,7 +107,10 @@ export default async function InventoryBalances({
           </table>
         </div>
       ) : (
-        <p>No stock balances match these filters.</p>
+        <div className="transaction-empty">
+          <h2>No stock balances match these filters.</h2>
+          <p>Try another product or warehouse.</p>
+        </div>
       )}
       <InventoryPagination
         path="/inventory/balances"

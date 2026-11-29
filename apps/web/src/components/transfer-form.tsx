@@ -1,9 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { CatalogSelect } from "@/components/catalog-select";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { identityRequest } from "@/lib/identity";
 
@@ -32,10 +35,8 @@ const schema = z
     },
   );
 type Draft = z.infer<typeof schema>;
-const field =
-  "min-h-11 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-2 focus-visible:outline-primary";
-const button =
-  "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+const field = "min-h-11 w-full";
+const button = "transaction-button";
 
 export function TransferForm({
   warehouses,
@@ -47,10 +48,13 @@ export function TransferForm({
   const router = useRouter();
   const {
     register,
+    control,
     handleSubmit,
+    setFocus,
     formState: { errors },
   } = useForm<Draft>({
     resolver: zodResolver(schema),
+    shouldFocusError: false,
     defaultValues: {
       source_warehouse_id: "",
       destination_warehouse_id: "",
@@ -97,7 +101,7 @@ export function TransferForm({
 
   if (reviewing && request)
     return (
-      <section className="max-w-xl space-y-4 rounded-lg border bg-card p-5">
+      <section className="transaction-panel max-w-3xl space-y-6">
         <h2 className="text-xl font-semibold">Review transfer</h2>
         <p>This transfer records a permanent movement at each warehouse.</p>
         <dl className="grid gap-3">
@@ -123,22 +127,23 @@ export function TransferForm({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button
+          <Button
             type="button"
             className={button}
             disabled={pending}
             onClick={submit}
           >
             {pending ? "Transferring…" : "Confirm transfer"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={pending}
-            className="min-h-11 rounded px-3 text-sm text-primary underline focus-visible:outline-2"
+            variant="outline"
+            className="transaction-button"
             onClick={() => setReviewing(false)}
           >
             Edit transfer
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -146,28 +151,48 @@ export function TransferForm({
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(review)}
-      className="max-w-xl space-y-4 rounded-lg border bg-card p-5"
+      onSubmit={handleSubmit(review, (errors) => {
+        const first = (
+          [
+            "source_warehouse_id",
+            "destination_warehouse_id",
+            "product_id",
+            "quantity",
+          ] as const
+        ).find((name) => errors[name]);
+        if (first) setFocus(first);
+      })}
+      className="transaction-panel max-w-3xl space-y-6"
     >
       {fields.map(([name, label, choices]) => (
         <div key={name} className="grid gap-1.5">
           <label htmlFor={name} className="text-sm font-medium">
             {label}
           </label>
-          <select
-            id={name}
-            {...register(name)}
-            className={field}
-            aria-invalid={Boolean(errors[name])}
-            aria-describedby={errors[name] ? name + "-error" : undefined}
-          >
-            <option value="">Select {label.toLowerCase()}</option>
-            {choices.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
+          <Controller
+            name={name}
+            control={control}
+            render={({ field: selection }) => (
+              <CatalogSelect
+                id={name}
+                name={name}
+                label={label}
+                value={selection.value}
+                onValueChange={selection.onChange}
+                onBlur={selection.onBlur}
+                triggerRef={selection.ref}
+                invalid={!!errors[name]}
+                describedBy={errors[name] ? name + "-error" : undefined}
+                options={[
+                  { value: "", label: "Select an option" },
+                  ...choices.map((choice) => ({
+                    value: choice.id,
+                    label: choice.label,
+                  })),
+                ]}
+              />
+            )}
+          />
           {errors[name] && (
             <p id={name + "-error"} className="text-sm text-destructive">
               {errors[name]?.message}
@@ -179,7 +204,7 @@ export function TransferForm({
         <label htmlFor="transfer-quantity" className="text-sm font-medium">
           Quantity
         </label>
-        <input
+        <Input
           id="transfer-quantity"
           inputMode="decimal"
           {...register("quantity")}
@@ -199,9 +224,9 @@ export function TransferForm({
             "Only available stock can be transferred."}
         </p>
       </div>
-      <button type="submit" className={button}>
+      <Button type="submit" className={button}>
         Review transfer
-      </button>
+      </Button>
     </form>
   );
 }
