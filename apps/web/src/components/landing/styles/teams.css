@@ -1,0 +1,168 @@
+.tradeflow-landing .teams {
+  padding: 89px 0;
+  background: #eaf3ec;
+  border-block: 1px solid #dfe9e1;
+}
+
+.tradeflow-landing .team-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 90px;
+  align-items: center;
+}
+
+.tradeflow-landing .team-intro .eyebrow {
+  margin-bottom: 20px;
+}
+
+.tradeflow-landing .team-intro .section-title {
+  max-width: 470px;
+  font-size: 45px;
+}
+
+.tradeflow-landing .team-intro .section-copy {
+  max-width: 420px;
+  margin-top: 21px;
+  font-size: 1rem;
+}
+
+.tradeflow-landing .team-intro .button {
+  margin-top: 27px;
+}
+
+.tradeflow-landing .role-list {
+  background: #fcfefb;
+  padding: 6px 25px;
+  border: 1px solid #d4e1d6;
+  border-radius: 14px;
+  box-shadow: 0 14px 30px #1a442a06;
+}
+
+.tradeflow-landing .role {
+  display: flex;
+  gap: 17px;
+  align-items: flex-start;
+  padding: 22px 0;
+  border-bottom: 1px solid #e1e9e1;
+}
+
+.tradeflow-landing .role:last-child {
+  border: 0;
+}
+
+.tradeflow-landing .role-icon {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  color: #487255;
+  background: #eef5ec;
+  border-radius: 9px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.tradeflow-landing .role h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tradeflow-landing .role p {
+  font-size: 1rem;
+  line-height: 1.8;
+  color: #52665a;
+  margin-top: 3px;
+}
+
+@media (max-width: 1050px) {
+  .tradeflow-landing .team-layout {
+    gap: 50px;
+  }
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .teams {
+    padding-block: 65px;
+  }
+
+  .tradeflow-landing .team-layout {
+    gap: 35px;
+  }
+
+  .tradeflow-landing .team-intro .section-title {
+    font-size: 36px;
+  }
+
+  .tradeflow-landing .team-intro .section-copy {
+    font-size: 1rem;
+  }
+
+  .tradeflow-landing .role-list {
+    padding-inline: 19px;
+  }
+
+  .tradeflow-landing .role {
+    gap: 12px;
+    padding-block: 18px;
+  }
+
+  .tradeflow-landing .role p {
+    font-size: 1rem;
+  }
+
+  .tradeflow-landing .role h3 {
+    font-size: 13px;
+  }
+
+  .tradeflow-landing .role-icon {
+    width: 31px;
+    height: 31px;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .teams {
+    padding-block: 56px;
+  }
+
+  .tradeflow-landing .team-layout {
+    grid-template-columns: 1fr;
+    gap: 31px;
+  }
+
+  .tradeflow-landing .team-intro .section-title {
+    font-size: 35px;
+  }
+
+  .tradeflow-landing .team-intro .section-copy {
+    font-size: 1rem;
+    max-width: 100%;
+  }
+
+  .tradeflow-landing .team-intro .button {
+    margin-top: 23px;
+    font-size: 13px;
+  }
+
+  .tradeflow-landing .role-list {
+    padding: 4px 20px;
+  }
+
+  .tradeflow-landing .role {
+    gap: 15px;
+    padding-block: 20px;
+  }
+
+  .tradeflow-landing .role h3 {
+    font-size: 14px;
+  }
+
+  .tradeflow-landing .role p {
+    font-size: 1rem;
+  }
+
+  .tradeflow-landing .role-icon {
+    width: 34px;
+    height: 34px;
+  }
+}

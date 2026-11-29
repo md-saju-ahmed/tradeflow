@@ -6,7 +6,7 @@
   font-weight: 500;
 }
 .team-section-heading svg {
-  color: #176b54;
+  color: var(--brand-green);
 }
 .team-table {
   min-width: 760px;
@@ -27,28 +27,28 @@
   flex-shrink: 0;
 }
 .team-member-controls [role="status"] {
-  color: #56675e;
+  color: var(--brand-muted);
   font-size: 13px;
 }
 .team-role,
 .team-status {
   height: auto;
   padding: 4px 10px;
-  border-color: #dbe6df;
+  border-color: var(--brand-border);
   background: #f3f7f4;
-  color: #56675e;
+  color: var(--brand-muted);
   font-weight: 400;
 }
 .team-status[data-status="active"] {
-  color: #176b54;
-  background: #eaf4ee;
+  color: var(--brand-green);
+  background: var(--brand-pale);
 }
 .team-invite-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 40px;
   padding: 28px;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 16px;
   background: white;
   box-shadow: none;
@@ -64,8 +64,8 @@
   height: 40px;
   margin-bottom: 16px;
   border-radius: 12px;
-  background: #eaf4ee;
-  color: #176b54;
+  background: var(--brand-pale);
+  color: var(--brand-green);
 }
 .team-permission-note {
   display: flex;
@@ -73,16 +73,16 @@
   gap: 8px;
   margin-top: 24px;
   font-size: 13px;
-  color: #56675e;
+  color: var(--brand-muted);
 }
 .team-permission-note svg {
   margin-top: 2px;
   flex-shrink: 0;
-  color: #176b54;
+  color: var(--brand-green);
 }
 .team-invitations {
   padding-inline: 24px;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 16px;
   background: white;
 }
@@ -102,14 +102,69 @@
 }
 .team-pagination a {
   padding: 8px 16px;
-  border: 1px solid #dbe6df;
+  border: 1px solid var(--brand-border);
   border-radius: 100px;
   background: white;
 }
 .team-pagination a:hover {
-  background: #eaf4ee;
+  background: var(--brand-pale);
 }
 @media (max-width: 760px) {
+  .team-page .transaction-table-scroll {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .team-page .team-table {
+    display: block;
+    min-width: 0;
+  }
+  .team-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .team-table tbody {
+    display: grid;
+    gap: 16px;
+  }
+  .team-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: white;
+  }
+  .team-table tbody th,
+  .team-table td:is([data-label="Email"], [data-label="Actions"]) {
+    grid-column: 1 / -1;
+  }
+  .team-table tbody :is(th, td) {
+    display: block;
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    border: 0;
+  }
+  .team-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+  .team-member-controls {
+    min-width: 0;
+    max-width: none;
+  }
+  .team-member-controls [data-slot="select-trigger"] {
+    width: 100%;
+  }
   .team-invite-panel {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;

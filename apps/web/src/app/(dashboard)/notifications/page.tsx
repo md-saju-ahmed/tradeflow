@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bell, PackageSearch, ShoppingBag, Truck, Users } from "lucide-react";
@@ -15,7 +18,18 @@ import {
 } from "@/lib/notifications";
 import { purchaseDate } from "@/lib/purchases";
 
-export default async function Notifications({
+export default async function Notifications(
+  props: PageProps<"/notifications">,
+) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <NotificationsContent {...props} />
+    </Suspense>
+  );
+}
+
+async function NotificationsContent({
   searchParams,
 }: PageProps<"/notifications">) {
   const search = await searchParams;
@@ -66,7 +80,7 @@ export default async function Notifications({
         </div>
         {inbox.unread_count > 0 && <MarkNotificationsRead />}
       </header>
-      <form
+      <Form
         key={kind}
         action="/notifications"
         className="notifications-filters"
@@ -99,7 +113,7 @@ export default async function Notifications({
             Clear filter
           </Button>
         )}
-      </form>
+      </Form>
       {inbox.items.length === 0 && (
         <Card className="notifications-empty">
           <span className="notifications-empty-icon">

@@ -1,0 +1,364 @@
+.tradeflow-landing .product {
+  padding: 90px 0 95px;
+  border-top: 1px solid #e8efe9;
+}
+
+.tradeflow-landing .product-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 30px auto 49px;
+  background: #e7f0e9;
+  border: 1px solid #dce7df;
+  padding: 5px;
+  border-radius: 100px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.tradeflow-landing .product-tab {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 25px;
+  border: 1px solid transparent;
+  border-radius: 100px;
+  background: transparent;
+  font-size: 13px;
+  color: #5b7062;
+  white-space: nowrap;
+}
+
+.tradeflow-landing .product-tab .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tradeflow-landing .product-tab:hover {
+  color: #164b35;
+}
+
+.tradeflow-landing .product-tab[aria-selected="true"] {
+  background: white;
+  color: #1b513b;
+  border-color: #dbe5de;
+  box-shadow: 0 2px 5px #21412c06;
+}
+
+.tradeflow-landing .product-detail {
+  display: grid;
+  grid-template-columns: 0.8fr 1.25fr;
+  align-items: center;
+  gap: 70px;
+  min-width: 0;
+}
+
+.tradeflow-landing .product-copy .eyebrow {
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+
+.tradeflow-landing .product-copy h3 {
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -1.3px;
+  max-width: 340px;
+}
+
+.tradeflow-landing .product-copy > p {
+  font-size: 1rem;
+  color: var(--muted);
+  line-height: 1.85;
+  margin-top: 19px;
+  max-width: 350px;
+}
+
+.tradeflow-landing .checklist {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.tradeflow-landing .checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #3d5947;
+  font-size: 13px;
+}
+
+.tradeflow-landing .checklist .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--green);
+  margin-top: 2px;
+}
+
+.tradeflow-landing .product-art {
+  position: relative;
+  min-width: 0;
+  padding: 29px 26px 39px;
+  background: #deece1;
+  border: 1px solid #d5e3d8;
+  border-radius: 18px;
+}
+
+.tradeflow-landing .detail-window {
+  position: relative;
+  background: white;
+  border: 1px solid #cdded1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 12px 25px #1e4a2e0a;
+}
+
+.tradeflow-landing .detail-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 18px;
+  border-bottom: 1px solid #e8eee8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tradeflow-landing .detail-top .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--green);
+}
+
+.tradeflow-landing .detail-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  padding: 18px 5px;
+}
+
+.tradeflow-landing .detail-stats div {
+  text-align: center;
+  border-right: 1px solid #e5ece6;
+}
+
+.tradeflow-landing .detail-stats div:last-child {
+  border: 0;
+}
+
+.tradeflow-landing .detail-stats strong {
+  display: block;
+  font-size: 27px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  line-height: 1.25;
+}
+
+.tradeflow-landing .detail-stats span {
+  font-size: 12px;
+  color: #52665a;
+}
+
+.tradeflow-landing .detail-stats div:last-child strong {
+  color: var(--green);
+}
+
+.tradeflow-landing .detail-table td {
+  padding: 14px 13px;
+  font-size: 12px;
+}
+
+.tradeflow-landing .detail-table th {
+  font-size: 12px;
+}
+
+.tradeflow-landing .floating-note {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  background: #fcfdfb;
+  border: 1px solid #cedfd3;
+  border-radius: 8px;
+  box-shadow: 0 7px 15px #173b2410;
+  color: #355b42;
+  font-size: 12px;
+  margin: -5px 8px -14px auto;
+}
+
+.tradeflow-landing .floating-note > span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  background: #e7f4e9;
+  border-radius: 50%;
+}
+
+.tradeflow-landing .floating-note .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.tradeflow-landing .floating-note small {
+  display: block;
+  font-size: 12px;
+  color: #52665a;
+}
+
+@media (max-width: 1050px) {
+  .tradeflow-landing .product-detail {
+    gap: 42px;
+  }
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .product {
+    padding-block: 65px;
+  }
+
+  .tradeflow-landing .product-tabs {
+    margin-bottom: 37px;
+  }
+
+  .tradeflow-landing .product-detail {
+    gap: 28px;
+    grid-template-columns: 0.85fr 1.15fr;
+  }
+
+  .tradeflow-landing .product-copy h3 {
+    font-size: 29px;
+  }
+
+  .tradeflow-landing .product-copy > p {
+    font-size: 1rem;
+  }
+
+  .tradeflow-landing .checklist li {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .product-art {
+    padding: 22px 14px 30px;
+  }
+
+  .tradeflow-landing .detail-top {
+    padding: 14px;
+  }
+
+  .tradeflow-landing .detail-stats strong {
+    font-size: 23px;
+  }
+
+  .tradeflow-landing .floating-note {
+    font-size: 12px;
+    padding: 10px;
+    margin-right: 0;
+  }
+
+  .tradeflow-landing .floating-note small {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .product {
+    padding-block: 56px;
+  }
+
+  .tradeflow-landing .product-tabs {
+    padding: 4px;
+    margin: 26px auto 31px;
+    gap: 2px;
+    width: 100%;
+  }
+
+  .tradeflow-landing .product-tab {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .tradeflow-landing .product-tab .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .tradeflow-landing .product-detail {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .tradeflow-landing .product-copy .eyebrow {
+    margin-bottom: 14px;
+  }
+
+  .tradeflow-landing .product-copy h3 {
+    font-size: 31px;
+    max-width: 310px;
+  }
+
+  .tradeflow-landing .product-copy > p {
+    max-width: 100%;
+    font-size: 1rem;
+    margin-top: 16px;
+  }
+
+  .tradeflow-landing .checklist {
+    margin-top: 20px;
+    gap: 10px;
+  }
+
+  .tradeflow-landing .checklist li {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .product-art {
+    padding: 20px 15px 30px;
+    border-radius: 13px;
+  }
+
+  .tradeflow-landing .detail-top {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .detail-stats {
+    padding-block: 17px;
+  }
+
+  .tradeflow-landing .detail-stats strong {
+    font-size: 26px;
+  }
+
+  .tradeflow-landing .detail-stats span {
+    font-size: 12px;
+  }
+
+  .tradeflow-landing .detail-table {
+    min-width: 350px;
+  }
+
+  .tradeflow-landing .floating-note {
+    padding: 10px 11px;
+    font-size: 12px;
+    margin-right: 0;
+  }
+
+  .tradeflow-landing .floating-note small {
+    font-size: 12px;
+  }
+}
+
+.tradeflow-landing .product-tab {
+  min-height: 44px;
+}

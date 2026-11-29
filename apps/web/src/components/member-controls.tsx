@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CatalogSelect } from "@/components/catalog-select";
 import { Button } from "@/components/ui/button";
+import { TransactionConfirmation } from "@/components/transaction-confirmation";
 import { identityRequest, roleLabels } from "@/lib/identity";
 
 export function MemberControls({
@@ -21,16 +22,20 @@ export function MemberControls({
   const [nextRole, setRole] = useState(role);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const [deactivating, setDeactivating] = useState(false);
+  const [error, setError] = useState("");
 
   async function update(change: { role: string } | { status: string }) {
     setPending(true);
     setMessage("");
+    setError("");
     try {
       await identityRequest(`/members/${id}`, "PATCH", change);
       setMessage("Membership updated.");
+      setDeactivating(false);
       router.refresh();
     } catch (error) {
-      setMessage(
+      setError(
         error instanceof Error
           ? error.message
           : "Unable to update the membership.",
@@ -64,25 +69,39 @@ export function MemberControls({
         >
           Save role
         </Button>
-        <Button
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            const next = status === "active" ? "inactive" : "active";
-            if (
-              next === "inactive" &&
-              !window.confirm(`Deactivate ${name} in this organization?`)
-            )
-              return;
-            void update({ status: next });
-          }}
-          variant="ghost"
-          className={`transaction-button ${status === "active" ? "transaction-danger" : ""}`}
-        >
-          {status === "active" ? "Deactivate" : "Reactivate"}
-        </Button>
+        {status === "active" ? (
+          <TransactionConfirmation
+            label="Deactivate"
+            triggerLabel={`Deactivate ${name}`}
+            description={`Deactivate ${name} in this organization? They will lose access until an Owner reactivates their membership.`}
+            open={deactivating}
+            onOpenChange={(next) => {
+              setDeactivating(next);
+              setError("");
+            }}
+            pending={pending}
+            disabled={pending}
+            error={error}
+            onConfirm={() => void update({ status: "inactive" })}
+          />
+        ) : (
+          <Button
+            type="button"
+            disabled={pending}
+            onClick={() => void update({ status: "active" })}
+            variant="ghost"
+            className="transaction-button"
+          >
+            Reactivate
+          </Button>
+        )}
       </div>
       {message && <p role="status">{message}</p>}
+      {error && !deactivating && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

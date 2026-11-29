@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ export function InventoryFilters({
 }) {
   const path = ledger ? "/inventory" : "/inventory/balances";
   return (
-    <form
+    <Form
       key={filters.toString()}
       action={path}
       className="transaction-filters inventory-filters"
@@ -126,7 +127,7 @@ export function InventoryFilters({
           Clear filters
         </Link>
       )}
-    </form>
+    </Form>
   );
 }
 

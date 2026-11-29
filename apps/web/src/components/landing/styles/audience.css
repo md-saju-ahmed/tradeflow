@@ -1,0 +1,58 @@
+.tradeflow-landing .audience {
+  background: var(--pale);
+  border-block: 1px solid var(--line);
+}
+
+.tradeflow-landing .audience-items {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 27px 0 31px;
+  color: #5a6c60;
+  font-size: 12px;
+}
+
+.tradeflow-landing .audience-items span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tradeflow-landing .audience-items .icon {
+  width: 15px;
+  height: 15px;
+  color: #6f8d79;
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .audience-items {
+    font-size: 12px;
+    gap: 19px;
+    padding-block: 24px;
+  }
+
+  .tradeflow-landing .audience-items .icon {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .audience-items {
+    font-size: 12px;
+    gap: 12px 17px;
+    padding-block: 23px 26px;
+  }
+
+  .tradeflow-landing .audience-items span:last-child {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .tradeflow-landing .audience-items .icon {
+    width: 12px;
+    height: 12px;
+  }
+}

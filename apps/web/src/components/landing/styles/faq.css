@@ -1,0 +1,113 @@
+.tradeflow-landing .faq {
+  background: #fff;
+  padding: 78px 0 88px;
+}
+
+.tradeflow-landing .faq-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 100px;
+}
+
+.tradeflow-landing .faq .eyebrow {
+  margin-bottom: 19px;
+}
+
+.tradeflow-landing .faq .section-copy {
+  margin-top: 20px;
+  font-size: 1rem;
+  max-width: 300px;
+}
+
+.tradeflow-landing .faqs details {
+  border-bottom: 1px solid #dfe7e1;
+}
+
+.tradeflow-landing .faqs details:first-child {
+  border-top: 1px solid #dfe7e1;
+}
+
+.tradeflow-landing .faqs summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  list-style: none;
+  padding: 21px 0;
+  min-height: 70px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tradeflow-landing .faqs summary::-webkit-details-marker {
+  display: none;
+}
+
+.tradeflow-landing .faqs summary::after {
+  content: "+";
+  font-size: 23px;
+  color: #6f8373;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.tradeflow-landing .faqs details[open] summary::after {
+  content: "−";
+}
+
+.tradeflow-landing .faqs details p {
+  color: var(--muted);
+  padding: 0 24px 23px 0;
+  font-size: 1rem;
+  line-height: 1.85;
+}
+
+@media (max-width: 1050px) {
+  .tradeflow-landing .faq-layout {
+    gap: 60px;
+  }
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .faq {
+    padding-block: 64px;
+  }
+
+  .tradeflow-landing .faq-layout {
+    gap: 35px;
+    grid-template-columns: 0.8fr 1.2fr;
+  }
+
+  .tradeflow-landing .faqs summary {
+    font-size: 13px;
+  }
+
+  .tradeflow-landing .faqs details p {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .faq {
+    padding-block: 55px;
+  }
+
+  .tradeflow-landing .faq-layout {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .tradeflow-landing .faq .section-copy {
+    max-width: none;
+    margin-top: 16px;
+  }
+
+  .tradeflow-landing .faqs summary {
+    font-size: 13px;
+    min-height: 68px;
+  }
+
+  .tradeflow-landing .faqs details p {
+    font-size: 1rem;
+  }
+}

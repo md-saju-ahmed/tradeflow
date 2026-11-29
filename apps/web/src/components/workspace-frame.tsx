@@ -92,6 +92,7 @@ export function WorkspaceFrame({
   const sidebar = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const accountMenu = useRef<HTMLDetailsElement>(null);
+  const headerTools = useRef<HTMLDivElement>(null);
   const isActive = (href: string) =>
     href === "/inventory/balances"
       ? pathname.startsWith("/inventory")
@@ -110,28 +111,49 @@ export function WorkspaceFrame({
     .toUpperCase();
 
   useEffect(() => {
-    const menu = accountMenu.current;
+    const tools = headerTools.current;
+    const menus = () =>
+      Array.from(tools?.querySelectorAll<HTMLDetailsElement>("details") ?? []);
+    menus().forEach((menu) => {
+      menu.open = false;
+    });
     const closeOutside = (event: PointerEvent) => {
-      if (
-        menu?.open &&
-        event.target instanceof Node &&
-        !menu.contains(event.target)
-      )
-        menu.open = false;
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest('[data-slot="select-content"]')) return;
+      menus().forEach((menu) => {
+        if (menu.open && !menu.contains(event.target as Node))
+          menu.open = false;
+      });
     };
     const closeWithEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && menu?.open) {
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        document.querySelector('[data-slot="select-content"][data-open]')
+      )
+        return;
+      const menu = menus().find((item) => item.open);
+      if (menu) {
         menu.open = false;
         menu.querySelector("summary")?.focus();
       }
     };
+    const closeSiblings = (event: Event) => {
+      const opened = event.target;
+      if (!(opened instanceof HTMLDetailsElement) || !opened.open) return;
+      menus().forEach((menu) => {
+        if (menu !== opened) menu.open = false;
+      });
+    };
     document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeWithEscape);
+    window.addEventListener("keydown", closeWithEscape, true);
+    tools?.addEventListener("toggle", closeSiblings, true);
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeWithEscape);
+      window.removeEventListener("keydown", closeWithEscape, true);
+      tools?.removeEventListener("toggle", closeSiblings, true);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 800px)");
@@ -307,7 +329,7 @@ export function WorkspaceFrame({
                 <p>{current}</p>
               </div>
             </div>
-            <div className="workspace-header-tools">
+            <div className="workspace-header-tools" ref={headerTools}>
               {organizationSwitcher ? (
                 <details className="workspace-organization-menu">
                   <summary>

@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { FormLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { ArrowLeft, Mail, Send, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -16,9 +18,16 @@ type Invitation = {
   expires_at: string;
 };
 
-export default async function InviteTeam({
-  searchParams,
-}: PageProps<"/team/invite">) {
+export default async function InviteTeam(props: PageProps<"/team/invite">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<FormLoading />}>
+      <InviteTeamContent {...props} />
+    </Suspense>
+  );
+}
+
+async function InviteTeamContent({ searchParams }: PageProps<"/team/invite">) {
   const page = teamPage((await searchParams).page);
   const account = await currentAccount();
   const response = await authenticatedGet(

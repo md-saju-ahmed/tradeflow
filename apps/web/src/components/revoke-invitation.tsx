@@ -2,19 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { TransactionConfirmation } from "@/components/transaction-confirmation";
 import { identityRequest } from "@/lib/identity";
 
 export function RevokeInvitation({ id, email }: { id: string; email: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
   async function revoke() {
-    if (!window.confirm(`Revoke the invitation for ${email}?`)) return;
     setPending(true);
     setError("");
     try {
       await identityRequest(`/invitations/${id}`, "DELETE");
+      setOpen(false);
       router.refresh();
     } catch (error) {
       setError(
@@ -27,21 +28,20 @@ export function RevokeInvitation({ id, email }: { id: string; email: string }) {
   }
   return (
     <div>
-      <Button
-        type="button"
-        onClick={revoke}
+      <TransactionConfirmation
+        label="Revoke"
+        triggerLabel={`Revoke invitation for ${email}`}
+        description={`Revoke the invitation for ${email}? The invitation link will no longer work.`}
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          setError("");
+        }}
+        pending={pending}
         disabled={pending}
-        aria-label={`Revoke invitation for ${email}`}
-        variant="ghost"
-        className="transaction-button transaction-danger"
-      >
-        {pending ? "Revoking…" : "Revoke"}
-      </Button>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+        error={error}
+        onConfirm={() => void revoke()}
+      />
     </div>
   );
 }

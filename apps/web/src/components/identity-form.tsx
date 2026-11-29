@@ -20,7 +20,7 @@ type FormProps = {
   next?: string;
   token?: string;
   success?: string;
-  appearance?: "settings" | "team";
+  appearance?: "settings" | "team" | "auth";
 };
 
 export function IdentityForm({
@@ -176,9 +176,11 @@ export function IdentityForm({
       <SubmitButton
         type="submit"
         className={
-          appearance
-            ? "transaction-button"
-            : "min-h-11 w-full rounded-md bg-primary px-4 font-medium text-primary-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+          appearance === "auth"
+            ? "w-full"
+            : appearance
+              ? "transaction-button"
+              : "min-h-11 w-full rounded-md bg-primary px-4 font-medium text-primary-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
         }
         disabled={formState.isSubmitting}
       >

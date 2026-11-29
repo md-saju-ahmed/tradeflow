@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { identityRequest } from "@/lib/identity";
 import { purchaseDate } from "@/lib/purchases";
@@ -133,6 +134,25 @@ export function ReportExport({ query }: { query: string }) {
           : status === "expired"
             ? "The export has expired."
             : "";
+
+  if (loading)
+    return (
+      <section
+        className="report-export transaction-panel space-y-3"
+        aria-label="Report export"
+      >
+        <div
+          role="status"
+          aria-label="Loading report export"
+          aria-busy="true"
+          className="space-y-3"
+        >
+          <span className="sr-only">Loading report export, please wait.</span>
+          <Skeleton aria-hidden="true" className="h-11 w-40 rounded-full" />
+          <Skeleton aria-hidden="true" className="h-4 w-2/3 max-w-60" />
+        </div>
+      </section>
+    );
 
   return (
     <section

@@ -1,8 +1,8 @@
 .auth-entry {
-  --primary: #176b54;
+  --primary: var(--brand-green);
   --background: #fff;
-  --foreground: #17251f;
-  --muted-foreground: #56675e;
+  --foreground: var(--brand-ink);
+  --muted-foreground: var(--brand-muted);
   --input: #a2b5aa;
   --destructive: #b42318;
   min-height: 100svh;
@@ -10,7 +10,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   padding: 24px;
   gap: 24px;
-  background: #f3faf6;
+  background: var(--brand-mint);
   color: var(--foreground);
   font-size: 16px;
   line-height: 1.6;
@@ -18,8 +18,9 @@
 
 .auth-entry a:focus-visible,
 .auth-entry button:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 4px;
+  outline: 2px solid var(--brand-focus);
+  outline-offset: 3px;
+  box-shadow: none;
 }
 
 .auth-entry-skip {
@@ -229,7 +230,7 @@
     box-shadow 150ms;
 }
 .auth-entry-formSection input:hover {
-  border-color: #176b54;
+  border-color: var(--brand-green);
 }
 
 .auth-entry-formSection input::placeholder {
@@ -248,7 +249,7 @@
   min-height: 48px;
   margin-top: 8px;
   border-radius: 100px;
-  background: #17251f;
+  background: var(--brand-ink);
   font-size: 15px;
   cursor: pointer;
   transition: background 150ms;

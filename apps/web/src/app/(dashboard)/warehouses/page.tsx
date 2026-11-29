@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import { Plus, Warehouse as WarehouseIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -7,9 +10,16 @@ import { CatalogSelect } from "@/components/catalog-select";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import type { Warehouse } from "@/lib/warehouses";
 
-export default async function Warehouses({
-  searchParams,
-}: PageProps<"/warehouses">) {
+export default async function Warehouses(props: PageProps<"/warehouses">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <WarehousesContent {...props} />
+    </Suspense>
+  );
+}
+
+async function WarehousesContent({ searchParams }: PageProps<"/warehouses">) {
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.slice(0, 120) : "";
   const status =
@@ -52,7 +62,7 @@ export default async function Warehouses({
         )}
       </header>
       <div className="warehouse-panel">
-        <form
+        <Form
           key={filters.toString()}
           action="/warehouses"
           className="warehouse-filters"
@@ -92,7 +102,7 @@ export default async function Warehouses({
               Clear filters
             </Link>
           )}
-        </form>
+        </Form>
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
           <h2 className="text-lg font-medium">Warehouse directory</h2>
           <p className="text-sm text-muted-foreground">

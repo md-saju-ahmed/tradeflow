@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import Link from "next/link";
 import {
   InventoryFilters,
@@ -18,7 +20,18 @@ const date = new Intl.DateTimeFormat("en", {
   timeZone: "UTC",
 });
 
-export default async function InventoryMovements({
+export default async function InventoryMovements(
+  props: PageProps<"/inventory">,
+) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <InventoryMovementsContent {...props} />
+    </Suspense>
+  );
+}
+
+async function InventoryMovementsContent({
   searchParams,
 }: PageProps<"/inventory">) {
   const { filters, page } = inventoryFilters(await searchParams, true);

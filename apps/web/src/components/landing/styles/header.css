@@ -1,0 +1,122 @@
+.tradeflow-landing .site-header {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  background: #f3faf6ef;
+  backdrop-filter: blur(16px);
+}
+
+.tradeflow-landing .header-inner {
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.tradeflow-landing .main-nav {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  color: #344d40;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tradeflow-landing .main-nav a {
+  padding: 12px 0;
+}
+
+.tradeflow-landing .main-nav a:hover {
+  color: var(--green);
+}
+
+.tradeflow-landing .header-actions {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.tradeflow-landing .preview-link {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 12px 0;
+}
+
+.tradeflow-landing .header-actions .button {
+  min-height: 43px;
+  padding: 10px 22px;
+  font-size: 13px;
+}
+
+.tradeflow-landing .menu-button {
+  display: none;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 50%;
+}
+
+.tradeflow-landing .mobile-nav {
+  padding: 10px 24px 24px;
+  background: var(--mint);
+  border-top: 1px solid var(--line);
+}
+
+.tradeflow-landing .mobile-nav a {
+  display: block;
+  padding: 12px 0;
+  font-size: 15px;
+}
+
+.tradeflow-landing .mobile-nav .button {
+  margin-top: 8px;
+}
+
+@media (max-width: 1050px) {
+  .tradeflow-landing .preview-link {
+    display: none;
+  }
+
+  .tradeflow-landing .main-nav {
+    gap: 25px;
+  }
+}
+
+@media (max-width: 800px) {
+  .tradeflow-landing .header-inner {
+    height: 73px;
+  }
+
+  .tradeflow-landing .main-nav {
+    display: none;
+  }
+
+  .tradeflow-landing .menu-button {
+    display: flex;
+  }
+
+  .tradeflow-landing .header-actions {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 580px) {
+  .tradeflow-landing .header-inner {
+    height: 70px;
+  }
+
+  .tradeflow-landing .header-actions > .button {
+    display: none;
+  }
+}
+
+.tradeflow-landing .main-nav a,
+.tradeflow-landing .preview-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}

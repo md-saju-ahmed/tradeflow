@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LandingPage } from "@/components/landing-page";
+import { LandingPage } from "@/components/landing/landing-page";
 import "./landing.css";
 
 export const metadata: Metadata = {

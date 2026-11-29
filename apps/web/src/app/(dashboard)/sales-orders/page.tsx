@@ -1,3 +1,6 @@
+import Form from "next/form";
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CatalogSelect } from "@/components/catalog-select";
@@ -6,7 +9,16 @@ import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import { purchaseAmount, purchaseDate } from "@/lib/purchases";
 import { salesNumber, salesStatuses, type Sale } from "@/lib/sales";
 
-export default async function SalesOrders({
+export default async function SalesOrders(props: PageProps<"/sales-orders">) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <SalesOrdersContent {...props} />
+    </Suspense>
+  );
+}
+
+async function SalesOrdersContent({
   searchParams,
 }: PageProps<"/sales-orders">) {
   const params = await searchParams;
@@ -52,7 +64,7 @@ export default async function SalesOrders({
           </Button>
         )}
       </header>
-      <form key={status} action="/sales-orders" className="transaction-filters">
+      <Form key={status} action="/sales-orders" className="transaction-filters">
         <div className="grid gap-1">
           <label htmlFor="sales-status" className="text-sm font-medium">
             Status
@@ -84,7 +96,7 @@ export default async function SalesOrders({
             Clear filters
           </Button>
         )}
-      </form>
+      </Form>
       {items.length ? (
         <div
           className="transaction-table-scroll"

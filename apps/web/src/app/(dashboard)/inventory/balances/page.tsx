@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ListLoading } from "@/components/page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import {
@@ -8,7 +10,18 @@ import {
 import { authenticatedGet } from "@/lib/current-account";
 import { quantity, type Balance, type InventoryPage } from "@/lib/inventory";
 
-export default async function InventoryBalances({
+export default async function InventoryBalances(
+  props: PageProps<"/inventory/balances">,
+) {
+  const search = await props.searchParams;
+  return (
+    <Suspense key={JSON.stringify(search)} fallback={<ListLoading />}>
+      <InventoryBalancesContent {...props} />
+    </Suspense>
+  );
+}
+
+async function InventoryBalancesContent({
   searchParams,
 }: PageProps<"/inventory/balances">) {
   const { filters, page } = inventoryFilters(await searchParams);

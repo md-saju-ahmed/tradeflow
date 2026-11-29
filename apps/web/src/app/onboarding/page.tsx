@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AuthPanel } from "@/components/auth-panel";
+import { AuthEntry } from "@/components/auth-entry";
 import { IdentityForm } from "@/components/identity-form";
 import { OrganizationSwitcher } from "@/components/organization-switcher";
 import { currentAccount, organizationChoices } from "@/lib/current-account";
@@ -11,22 +11,35 @@ export default async function Onboarding() {
   const choices = await organizationChoices();
   if (choices.length) {
     return (
-      <AuthPanel title="Choose your organization">
+      <AuthEntry
+        title="Choose your organization"
+        description="Pick a workspace to continue with your team."
+      >
         <OrganizationSwitcher choices={choices} />
         <SignOut />
-      </AuthPanel>
+      </AuthEntry>
     );
   }
   return (
-    <AuthPanel title="Create your organization">
+    <AuthEntry
+      title="Create your organization"
+      description="Set up your workspace and bring your inventory, orders, and team together."
+    >
       <IdentityForm
+        appearance="auth"
         fields={[
-          { name: "name", label: "Organization name", maximum: 120 },
+          {
+            name: "name",
+            label: "Organization name",
+            maximum: 120,
+            placeholder: "Your business name",
+          },
           {
             name: "currency",
             label: "Currency code (for example, USD)",
             minimum: 3,
             maximum: 3,
+            placeholder: "USD",
           },
         ]}
         endpoint="/organizations"
@@ -34,6 +47,6 @@ export default async function Onboarding() {
         next="/dashboard"
       />
       <SignOut />
-    </AuthPanel>
+    </AuthEntry>
   );
 }
