@@ -1,11 +1,23 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AuthEntry } from "@/components/auth-entry";
 import { IdentityForm } from "@/components/identity-form";
 import { emailField, passwordField } from "@/lib/identity-fields";
 import { invitationToken } from "@/lib/identity";
+import { optionalCurrentAccount } from "@/lib/current-account";
 
 export default async function Login({ searchParams }: PageProps<"/login">) {
   const token = invitationToken((await searchParams).invite);
+  const account = await optionalCurrentAccount();
+  if (account) {
+    redirect(
+      token
+        ? `/invite/${token}`
+        : account.organization_id && account.role
+          ? "/dashboard"
+          : "/onboarding",
+    );
+  }
   return (
     <AuthEntry
       title="Log in"

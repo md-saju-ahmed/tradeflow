@@ -71,8 +71,7 @@ export function ErrorScreen({
         </div>
         {notFound && (
           <p className="error-screen-help">
-            Already part of a team?{" "}
-            <Link href="/login">Log in to your workspace</Link>
+            <Link href="/dashboard">Go to your workspace</Link>
           </p>
         )}
       </Content>
