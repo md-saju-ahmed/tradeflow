@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { CatalogSelect } from "@/components/catalog-select";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { purchaseAmount } from "@/lib/purchases";
@@ -19,8 +22,7 @@ const blank = (id: number): Line => ({
   quantity: "",
   unit_value: "",
 });
-const field =
-  "min-h-11 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-2 focus-visible:outline-primary";
+const field = "transaction-control min-h-11 w-full";
 function scaled(value: string): bigint {
   if (!/^\d{1,14}(?:\.\d{1,4})?$/.test(value)) return BigInt(0);
   const [whole, fraction = ""] = value.split(".");
@@ -147,10 +149,7 @@ export function OrderForm({
   }
 
   return (
-    <form
-      onSubmit={save}
-      className="max-w-3xl space-y-5 rounded-lg border bg-card p-5"
-    >
+    <form onSubmit={save} className="transaction-panel space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         {[
           {
@@ -168,58 +167,55 @@ export function OrderForm({
             <label htmlFor={key} className="text-sm font-medium">
               {label}
             </label>
-            <select
+            <CatalogSelect
               id={key}
               name={key}
+              label={label}
               required
-              className={field}
               defaultValue=""
-              onChange={
-                key === "warehouse_id"
-                  ? (event) => setWarehouse(event.target.value)
-                  : undefined
-              }
-            >
-              <option value="">Select {label.toLowerCase()}</option>
-              {choices.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={key === "warehouse_id" ? setWarehouse : undefined}
+              options={[
+                { value: "", label: "Select " + label.toLowerCase() },
+                ...choices.map((item) => ({
+                  value: item.id,
+                  label: item.label,
+                })),
+              ]}
+            />
           </div>
         ))}
       </div>
       <div className="space-y-3">
         <h2 className="text-lg font-semibold">Order lines</h2>
         {lines.map((line, index) => (
-          <fieldset key={line.id} className="space-y-2 border-t pt-3">
+          <fieldset key={line.id} className="transaction-line space-y-3">
             <legend className="text-sm font-medium">Line {index + 1}</legend>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr]">
               <div className="grid gap-1.5">
                 <label htmlFor={"product-" + line.id} className="text-sm">
                   Product
                 </label>
-                <select
+                <CatalogSelect
                   id={"product-" + line.id}
-                  className={field}
+                  name={"product-" + line.id}
+                  label="Product"
                   required
                   value={line.product_id}
-                  onChange={(e) =>
-                    update(line.id, "product_id", e.target.value)
+                  onValueChange={(value) =>
+                    update(line.id, "product_id", value)
                   }
-                >
-                  <option value="">Select a product</option>
-                  {products.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: "Select a product" },
+                    ...products.map((item) => ({
+                      value: item.id,
+                      label: item.label,
+                    })),
+                  ]}
+                />
               </div>
               <label className="grid gap-1.5 text-sm">
                 Quantity
-                <input
+                <Input
                   required
                   className={field}
                   inputMode="decimal"
@@ -230,7 +226,7 @@ export function OrderForm({
               </label>
               <label className="grid gap-1.5 text-sm">
                 {sale ? "Unit price" : "Unit cost"}
-                <input
+                <Input
                   required
                   className={field}
                   inputMode="decimal"
@@ -244,14 +240,15 @@ export function OrderForm({
             </div>
             {sale && (
               <div className="flex flex-wrap items-center gap-3 text-sm">
-                <button
+                <Button
                   type="button"
                   disabled={!warehouse || !line.product_id}
-                  className="min-h-11 text-primary underline disabled:opacity-60"
+                  variant="outline"
+                  className="transaction-button"
                   onClick={() => void checkStock(line.product_id)}
                 >
                   Check availability
-                </button>
+                </Button>
                 {availability[warehouse + ":" + line.product_id] && (
                   <span role="status">
                     {availability[warehouse + ":" + line.product_id]}
@@ -260,9 +257,10 @@ export function OrderForm({
               </div>
             )}
             {lines.length > 1 && (
-              <button
+              <Button
                 type="button"
-                className="min-h-11 text-sm text-destructive underline"
+                variant="outline"
+                className="transaction-button"
                 aria-label={"Remove line " + (index + 1)}
                 onClick={() =>
                   setLines((current) =>
@@ -271,14 +269,15 @@ export function OrderForm({
                 }
               >
                 Remove line
-              </button>
+              </Button>
             )}
           </fieldset>
         ))}
-        <button
+        <Button
           type="button"
           disabled={lines.length >= 100}
-          className="min-h-11 text-sm text-primary underline disabled:opacity-60"
+          variant="outline"
+          className="transaction-button"
           onClick={() =>
             setLines((current) => [
               ...current,
@@ -287,9 +286,9 @@ export function OrderForm({
           }
         >
           Add line
-        </button>
+        </Button>
       </div>
-      <p className="font-semibold tabular-nums">
+      <p className="transaction-total">
         Order total{" "}
         {purchaseAmount(full.slice(0, -8) + "." + full.slice(-8), currency)}
       </p>
@@ -298,22 +297,19 @@ export function OrderForm({
           {error}
         </p>
       )}
-      <button
-        disabled={pending}
-        type="submit"
-        className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-      >
+      <Button disabled={pending} type="submit" className="transaction-button">
         {pending ? "Saving…" : "Save draft"}
-      </button>
+      </Button>
       {sale && (
-        <button
+        <Button
           disabled={pending}
           type="submit"
           value="confirm"
-          className="ml-3 min-h-11 rounded-md border border-input px-4 text-sm font-medium text-primary focus-visible:outline-2 disabled:opacity-60"
+          variant="outline"
+          className="transaction-button ml-3"
         >
           Confirm order
-        </button>
+        </Button>
       )}
     </form>
   );

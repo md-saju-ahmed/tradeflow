@@ -1,5 +1,7 @@
 "use client";
 
+import { TransactionConfirmation } from "@/components/transaction-confirmation";
+import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { identityRequest } from "@/lib/identity";
@@ -12,6 +14,7 @@ export function SalesAction({
   action: "confirm" | "cancel" | "issue-invoice";
 }) {
   const router = useRouter();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const key = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -21,13 +24,6 @@ export function SalesAction({
     "issue-invoice": "Issue invoice",
   }[action];
   async function submit() {
-    if (
-      action === "cancel" &&
-      !window.confirm(
-        "Cancel this order and release any outstanding reservations? Fulfilled quantities will remain in the order history.",
-      )
-    )
-      return;
     key.current ??= crypto.randomUUID();
     setPending(true);
     setError("");
@@ -48,6 +44,7 @@ export function SalesAction({
           undefined,
           headers,
         );
+        setConfirmOpen(false);
         router.refresh();
       }
     } catch (error) {
@@ -60,19 +57,28 @@ export function SalesAction({
   }
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        onClick={submit}
-        disabled={pending}
-        className={
-          action === "cancel"
-            ? "min-h-11 rounded-md px-3 text-sm text-destructive underline focus-visible:outline-2 disabled:opacity-60"
-            : "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-        }
-      >
-        {pending ? "Working…" : label}
-      </button>
-      {error && (
+      {action === "cancel" ? (
+        <TransactionConfirmation
+          label={label}
+          description="Cancel this order and release outstanding reservations? Fulfilled quantities will remain in the order history."
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          pending={pending}
+          disabled={pending}
+          error={error}
+          onConfirm={() => void submit()}
+        />
+      ) : (
+        <Button
+          type="button"
+          onClick={submit}
+          disabled={pending}
+          className="transaction-button"
+        >
+          {pending ? "Working..." : label}
+        </Button>
+      )}
+      {error && !confirmOpen && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>

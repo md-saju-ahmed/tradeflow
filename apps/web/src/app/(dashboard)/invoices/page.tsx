@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { InvoiceDenied } from "@/components/invoice-denied";
 import { authenticatedGet } from "@/lib/current-account";
@@ -32,32 +35,49 @@ export default async function Invoices({
     "/invoices?" + new URLSearchParams({ search, page: String(n) });
 
   return (
-    <section className="space-y-5">
-      <h1 className="text-3xl font-semibold">Invoices</h1>
-      <form action="/invoices" className="flex flex-wrap items-end gap-3">
+    <section className="transaction-page space-y-7">
+      <div>
+        <p className="transaction-eyebrow">Billing & payments</p>
+        <h1 className="transaction-title">Invoices</h1>
+        <p className="transaction-description">
+          Keep issued invoices, payments, and outstanding balances in view.
+        </p>
+      </div>
+      <form key={search} action="/invoices" className="transaction-filters">
         <div className="grid gap-1">
           <label htmlFor="invoice-search" className="text-sm font-medium">
             Customer or invoice number
           </label>
-          <input
+          <Input
             id="invoice-search"
             name="search"
             type="search"
             defaultValue={search}
             maxLength={160}
-            className="min-h-11 rounded-md border border-input bg-background px-3 text-sm"
+            className="min-h-11 w-full bg-white"
           />
         </div>
-        <button
-          type="submit"
-          className="min-h-11 cursor-pointer rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
-        >
+        <Button type="submit" className="transaction-button">
           Search
-        </button>
+        </Button>
+        {search && (
+          <Button
+            variant="ghost"
+            className="transaction-button"
+            render={<Link href="/invoices" />}
+          >
+            Clear filters
+          </Button>
+        )}
       </form>
       {items.length ? (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
+        <div
+          className="transaction-table-scroll"
+          role="region"
+          aria-label="Invoices table"
+          tabIndex={0}
+        >
+          <table className="transaction-table">
             <thead className="bg-muted">
               <tr>
                 {[
@@ -79,7 +99,7 @@ export default async function Invoices({
                   <th scope="row" className="whitespace-nowrap px-4 py-3">
                     <Link
                       href={`/invoices/${item.id}`}
-                      className="text-primary underline"
+                      className="transaction-link"
                     >
                       {invoiceNumber(item.invoice_number)}
                     </Link>
@@ -94,9 +114,9 @@ export default async function Invoices({
                     {purchaseAmount(item.total, item.currency)}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="rounded bg-muted px-2 py-1">
+                    <Badge variant="outline" className="transaction-status">
                       {invoiceStatus(item)}
-                    </span>
+                    </Badge>
                   </td>
                 </tr>
               ))}
@@ -104,24 +124,39 @@ export default async function Invoices({
           </table>
         </div>
       ) : (
-        <p>
-          {search
-            ? "No invoices match this search."
-            : "No invoices have been issued yet."}
-        </p>
+        <div className="transaction-empty">
+          <h2>
+            {search
+              ? "No invoices match this search."
+              : "No invoices have been issued yet."}
+          </h2>
+          <p>
+            {search
+              ? "Try another customer or invoice number."
+              : "Issue an invoice from a closed sales order with fulfilled quantities."}
+          </p>
+        </div>
       )}
       {(page > 1 || has_more) && (
-        <nav aria-label="Pagination" className="flex gap-4 text-sm">
+        <nav aria-label="Pagination" className="transaction-pagination">
           {page > 1 && (
-            <Link href={link(page - 1)} className="text-primary underline">
+            <Button
+              variant="outline"
+              className="transaction-button"
+              render={<Link href={link(page - 1)} />}
+            >
               Previous page
-            </Link>
+            </Button>
           )}
           <span>Page {page}</span>
           {has_more && (
-            <Link href={link(page + 1)} className="text-primary underline">
+            <Button
+              variant="outline"
+              className="transaction-button"
+              render={<Link href={link(page + 1)} />}
+            >
               Next page
-            </Link>
+            </Button>
           )}
         </nav>
       )}

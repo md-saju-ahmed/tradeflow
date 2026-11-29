@@ -1,12 +1,15 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { TransactionConfirmation } from "@/components/transaction-confirmation";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useRef, useState } from "react";
 import { identityRequest } from "@/lib/identity";
 import { purchaseAmount } from "@/lib/purchases";
 
-const inputClass =
-  "min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm";
+const inputClass = "transaction-control min-h-11 w-full";
 
 export function InvoiceActions({
   id,
@@ -20,6 +23,7 @@ export function InvoiceActions({
   canVoid: boolean;
 }) {
   const router = useRouter();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const paymentKey = useRef<{ body: string; key: string } | null>(null);
   const voidKey = useRef<string | null>(null);
   const [pending, setPending] = useState<"payment" | "void" | null>(null);
@@ -50,6 +54,7 @@ export function InvoiceActions({
       paymentKey.current = null;
       form.reset();
       setSuccess("Payment recorded.");
+      setConfirmOpen(false);
       router.refresh();
     } catch (error) {
       setError(
@@ -61,12 +66,6 @@ export function InvoiceActions({
   }
 
   async function voidInvoice() {
-    if (
-      !window.confirm(
-        "Void this invoice? It will stay in history and the sales order can be invoiced again.",
-      )
-    )
-      return;
     voidKey.current ??= crypto.randomUUID();
     setPending("void");
     setError("");
@@ -75,6 +74,7 @@ export function InvoiceActions({
       await identityRequest(`/invoices/${id}/actions/void`, "POST", undefined, {
         "Idempotency-Key": voidKey.current,
       });
+      setConfirmOpen(false);
       router.refresh();
     } catch (error) {
       setError(
@@ -90,7 +90,7 @@ export function InvoiceActions({
       {Number(outstanding) > 0 && (
         <form
           onSubmit={record}
-          className="max-w-xl space-y-3 rounded-lg border bg-card p-4"
+          className="transaction-panel max-w-3xl space-y-5"
         >
           <h3 className="font-semibold">Record a manual payment</h3>
           <p id="payment-limit" className="text-sm text-muted-foreground">
@@ -102,7 +102,7 @@ export function InvoiceActions({
           >
             <label className="grid gap-1 text-sm">
               Amount ({currency})
-              <input
+              <Input
                 name="amount"
                 inputMode="decimal"
                 required
@@ -115,7 +115,7 @@ export function InvoiceActions({
             </label>
             <label className="grid gap-1 text-sm">
               Payment date
-              <input
+              <Input
                 name="payment_date"
                 type="date"
                 required
@@ -124,7 +124,7 @@ export function InvoiceActions({
             </label>
             <label className="grid gap-1 text-sm">
               Method
-              <input
+              <Input
                 name="method"
                 required
                 maxLength={80}
@@ -133,7 +133,7 @@ export function InvoiceActions({
             </label>
             <label className="grid gap-1 text-sm">
               Reference
-              <input
+              <Input
                 name="reference"
                 required
                 maxLength={120}
@@ -142,33 +142,32 @@ export function InvoiceActions({
             </label>
             <label className="grid gap-1 text-sm sm:col-span-2">
               Notes (optional)
-              <textarea
+              <Textarea
                 name="notes"
                 rows={2}
                 maxLength={1000}
                 className={inputClass + " py-2"}
               />
             </label>
-            <button
-              type="submit"
-              className="min-h-11 justify-self-start rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
-            >
+            <Button type="submit" className="transaction-button">
               {pending === "payment" ? "Recording…" : "Record payment"}
-            </button>
+            </Button>
           </fieldset>
         </form>
       )}
       {canVoid && (
-        <button
-          type="button"
-          onClick={voidInvoice}
+        <TransactionConfirmation
+          label="Void invoice"
+          description="The invoice will stay in history and the sales order can be invoiced again."
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          pending={pending === "void"}
           disabled={pending !== null}
-          className="min-h-11 rounded-md px-3 text-sm text-destructive underline disabled:opacity-60"
-        >
-          {pending === "void" ? "Voiding…" : "Void invoice"}
-        </button>
+          error={error}
+          onConfirm={() => void voidInvoice()}
+        />
       )}
-      {error && (
+      {error && !confirmOpen && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>

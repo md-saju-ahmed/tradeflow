@@ -18,15 +18,12 @@ export default async function FulfillOrder({
   if (!response.ok) throw new Error("Unable to load sales order.");
   const order: SaleDetail = await response.json();
   return (
-    <section className="space-y-5">
-      <Link
-        href={"/sales-orders/" + order.id}
-        className="text-sm text-primary underline"
-      >
+    <section className="transaction-page space-y-7">
+      <Link href={"/sales-orders/" + order.id} className="transaction-back">
         Back to sales order
       </Link>
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold">
+        <h1 className="transaction-title">
           Fulfill {salesNumber(order.order_number)}
         </h1>
         <p>

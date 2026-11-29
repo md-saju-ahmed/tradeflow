@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CatalogDenied } from "@/components/catalog-denied";
@@ -28,36 +30,40 @@ export default async function PurchaseOrder({
   const order: PurchaseDetail = await response.json();
   const currency = order.currency;
   return (
-    <section className="space-y-5">
-      <Link href="/purchase-orders" className="text-sm text-primary underline">
+    <section className="transaction-page space-y-7">
+      <Link href="/purchase-orders" className="transaction-back">
         Back to purchase orders
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-3xl font-semibold">
+          <h1 className="transaction-title">
             {purchaseNumber(order.order_number)}
           </h1>
-          <span className="inline-block rounded bg-muted px-2 py-1 text-sm font-medium">
+          <Badge
+            variant="outline"
+            className="transaction-status"
+            data-state={order.status}
+          >
             {purchaseStatuses[order.status]}
-          </span>
+          </Badge>
         </div>
         <div className="flex flex-wrap items-start gap-3">
           {(order.status === "approved" ||
             order.status === "partially_received") &&
             role !== "sales_staff" && (
-              <Link
-                href={`/purchase-orders/${order.id}/receive`}
-                className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+              <Button
+                className="transaction-button"
+                render={<Link href={`/purchase-orders/${order.id}/receive`} />}
               >
                 Receive goods
-              </Link>
+              </Button>
             )}
           {(role === "owner" || role === "manager") && (
             <PurchaseActions id={order.id} status={order.status} />
           )}
         </div>
       </header>
-      <dl className="max-w-xl divide-y rounded-lg border bg-card px-4">
+      <dl className="transaction-summary">
         {[
           ["Receiving warehouse", order.warehouse],
           ...(order.supplier ? [["Supplier", order.supplier]] : []),
@@ -72,9 +78,14 @@ export default async function PurchaseOrder({
         ))}
       </dl>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Order lines</h2>
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
+        <h2 className="text-lg font-medium">Order lines</h2>
+        <div
+          className="transaction-table-scroll"
+          role="region"
+          aria-label="Purchase orders table"
+          tabIndex={0}
+        >
+          <table className="transaction-table">
             <thead className="bg-muted">
               <tr>
                 {[
@@ -123,9 +134,9 @@ export default async function PurchaseOrder({
         </div>
       </section>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Receipt history</h2>
+        <h2 className="text-lg font-medium">Receipt history</h2>
         {order.receipts.length ? (
-          <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+          <ol className="transaction-history">
             {order.receipts.map((receipt, index) => (
               <li key={receipt.id} className="space-y-2 py-3">
                 <h3 className="font-medium">Receipt {index + 1}</h3>
@@ -154,8 +165,8 @@ export default async function PurchaseOrder({
         )}
       </section>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Status history</h2>
-        <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+        <h2 className="text-lg font-medium">Status history</h2>
+        <ol className="transaction-history">
           {order.history.map((item) => (
             <li
               key={item.id}

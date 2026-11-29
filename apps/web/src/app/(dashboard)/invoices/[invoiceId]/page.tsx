@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InvoiceActions } from "@/components/invoice-actions";
@@ -32,13 +33,13 @@ export default async function Invoice({
     (role === "owner" || role === "manager");
 
   return (
-    <section className="space-y-5">
-      <Link href="/invoices" className="text-sm text-primary underline">
+    <section className="transaction-page space-y-7">
+      <Link href="/invoices" className="transaction-back">
         Back to invoices
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="text-3xl font-semibold">
+          <h1 className="transaction-title">
             {invoiceNumber(invoice.invoice_number)}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -47,14 +48,14 @@ export default async function Invoice({
               {purchaseDate.format(new Date(invoice.issued_at))} UTC
             </time>
           </p>
-          <span className="inline-block rounded bg-muted px-2 py-1 text-sm font-medium">
+          <Badge variant="outline" className="transaction-status">
             {invoiceStatus(invoice)}
-          </span>
+          </Badge>
         </div>
         <a
           href={`/api/v1/invoices/${invoice.id}/pdf`}
           download
-          className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+          className="transaction-button transaction-primary"
         >
           Download PDF
         </a>
@@ -63,7 +64,7 @@ export default async function Invoice({
         Sales order{" "}
         <Link
           href={`/sales-orders/${invoice.sales_order_id}`}
-          className="text-primary underline"
+          className="transaction-link"
         >
           {salesNumber(snapshot.order_number)}
         </Link>
@@ -79,7 +80,7 @@ export default async function Invoice({
               {" · "}
               <Link
                 href={`/invoices/${invoice.replacement_invoice_id}`}
-                className="text-primary underline"
+                className="transaction-link"
               >
                 View replacement invoice
               </Link>
@@ -96,7 +97,7 @@ export default async function Invoice({
         ).map(([label, party]) => (
           <section
             key={label}
-            className="space-y-1 rounded-lg border bg-card p-4 wrap-break-word"
+            className="transaction-panel space-y-2 wrap-break-word"
           >
             <h2 className="text-sm text-muted-foreground">{label}</h2>
             <p className="font-medium">{party.name}</p>
@@ -112,9 +113,14 @@ export default async function Invoice({
         ))}
       </div>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Invoice lines</h2>
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
+        <h2 className="text-lg font-medium">Invoice lines</h2>
+        <div
+          className="transaction-table-scroll"
+          role="region"
+          aria-label="Invoices table"
+          tabIndex={0}
+        >
+          <table className="transaction-table">
             <thead className="bg-muted">
               <tr>
                 {["Product", "Quantity", "Unit price", "Line total"].map(
@@ -159,7 +165,7 @@ export default async function Invoice({
         </div>
       </section>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Payment history</h2>
+        <h2 className="text-lg font-medium">Payment history</h2>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <div>
             <dt className="text-muted-foreground">Paid</dt>
@@ -175,7 +181,7 @@ export default async function Invoice({
           </div>
         </dl>
         {invoice.payments.length ? (
-          <ol className="max-w-xl divide-y rounded-lg border bg-card px-4">
+          <ol className="transaction-history">
             {invoice.payments.map((payment) => (
               <li
                 key={payment.id}
