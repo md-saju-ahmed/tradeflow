@@ -1,8 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { CatalogSelect } from "@/components/catalog-select";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { reportButton, reportField } from "@/components/report-view";
+import { reportField } from "@/components/report-view";
 import { identityRequest } from "@/lib/identity";
 
 type Choice = { id: string; label: string };
@@ -45,8 +48,8 @@ export function StockThresholdForm({
   }
 
   return (
-    <section className="space-y-3 rounded-lg border bg-card p-4">
-      <h2 className="text-xl font-semibold">Set a stock threshold</h2>
+    <section className="transaction-panel space-y-5">
+      <h2 className="text-lg font-medium">Set a stock threshold</h2>
       {warehouses.length && products.length ? (
         <form onSubmit={update} className="space-y-3">
           <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-2">
@@ -58,24 +61,24 @@ export function StockThresholdForm({
             ).map(([name, label, options]) => (
               <label key={name} className="grid min-w-0 gap-1 text-sm">
                 {label}
-                <select
+                <CatalogSelect
                   name={name}
+                  label={label}
                   required
-                  defaultValue=""
-                  className={reportField + " w-full"}
-                >
-                  <option value="">Select a {name}</option>
-                  {options.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: "Select a " + name },
+                    ...options.map((item) => ({
+                      value: item.id,
+                      label: item.label,
+                    })),
+                  ]}
+                />
               </label>
             ))}
-            <label className="grid gap-1 text-sm">
-              Threshold
-              <input
+            <div className="grid gap-1 text-sm">
+              <label htmlFor="stock-threshold">Threshold</label>
+              <Input
+                id="stock-threshold"
                 name="threshold"
                 inputMode="decimal"
                 required
@@ -87,11 +90,11 @@ export function StockThresholdForm({
               <span id="threshold-hint" className="text-muted-foreground">
                 Enter 0 to disable low-stock reporting for this pair.
               </span>
-            </label>
+            </div>
           </fieldset>
-          <button type="submit" className={reportButton}>
+          <Button type="submit" className="transaction-button">
             {pending ? "Saving…" : "Save threshold"}
-          </button>
+          </Button>
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

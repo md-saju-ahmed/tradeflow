@@ -11,21 +11,24 @@ export default async function NewTransfer() {
   }
   const { warehouses, products } = await stockOptions();
   return (
-    <section className="space-y-5">
-      <Link href="/inventory" className="text-sm text-primary underline">
+    <section className="transaction-page space-y-7">
+      <Link href="/inventory" className="transaction-back">
         Back to stock movements
       </Link>
-      <h1 className="text-3xl font-semibold">New warehouse transfer</h1>
+      <h1 className="transaction-title">New warehouse transfer</h1>
+      <p className="transaction-description">
+        Move available stock between your warehouse locations.
+      </p>
       {warehouses.length >= 2 && products.length ? (
         <TransferForm warehouses={warehouses} products={products} />
       ) : (
         <p>
           Two active{" "}
-          <Link href="/warehouses" className="text-primary underline">
+          <Link href="/warehouses" className="transaction-link">
             warehouses
           </Link>{" "}
           and an active{" "}
-          <Link href="/products" className="text-primary underline">
+          <Link href="/products" className="transaction-link">
             product
           </Link>{" "}
           are required.

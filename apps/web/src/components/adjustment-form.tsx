@@ -1,9 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { CatalogSelect } from "@/components/catalog-select";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { identityRequest } from "@/lib/identity";
 
@@ -22,10 +26,8 @@ const schema = z.object({
   reason: z.string().trim().min(1, "Enter a reason.").max(1000),
 });
 type Draft = z.infer<typeof schema>;
-const field =
-  "min-h-11 w-full rounded-md border border-input bg-background px-3 focus-visible:outline-2 focus-visible:outline-primary";
-const primary =
-  "min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+const field = "min-h-11 w-full";
+const primary = "transaction-button";
 
 export function AdjustmentForm({
   warehouses,
@@ -37,10 +39,13 @@ export function AdjustmentForm({
   const router = useRouter();
   const {
     register,
+    control,
     handleSubmit,
+    setFocus,
     formState: { errors },
   } = useForm<Draft>({
     resolver: zodResolver(schema),
+    shouldFocusError: false,
     defaultValues: {
       warehouse_id: "",
       product_id: "",
@@ -87,7 +92,7 @@ export function AdjustmentForm({
 
   if (draft)
     return (
-      <section className="max-w-xl space-y-4 rounded-lg border bg-card p-5">
+      <section className="transaction-panel max-w-3xl space-y-6">
         <h2 className="text-xl font-semibold">Review adjustment</h2>
         <p>
           This adjustment creates a permanent stock movement. To correct it
@@ -119,22 +124,23 @@ export function AdjustmentForm({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button
+          <Button
             type="button"
             className={primary}
             disabled={pending}
             onClick={submit}
           >
             {pending ? "Recording…" : "Confirm adjustment"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="min-h-11 rounded px-3 text-sm text-primary underline focus-visible:outline-2"
+            variant="outline"
+            className="transaction-button"
             disabled={pending}
             onClick={() => setDraft(null)}
           >
             Edit adjustment
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -142,30 +148,42 @@ export function AdjustmentForm({
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(review)}
-      className="max-w-xl space-y-4 rounded-lg border bg-card p-5"
+      onSubmit={handleSubmit(review, (errors) => {
+        const first = (
+          ["warehouse_id", "product_id", "quantity_delta", "reason"] as const
+        ).find((name) => errors[name]);
+        if (first) setFocus(first);
+      })}
+      className="transaction-panel max-w-3xl space-y-6"
     >
       {(["warehouse_id", "product_id"] as const).map((name) => (
         <div key={name} className="grid gap-1.5">
           <label htmlFor={name} className="text-sm font-medium">
             {name === "warehouse_id" ? "Warehouse" : "Product"}
           </label>
-          <select
-            id={name}
-            {...register(name)}
-            className={field}
-            aria-invalid={Boolean(errors[name])}
-            aria-describedby={errors[name] ? name + "-error" : undefined}
-          >
-            <option value="">
-              Select {name === "warehouse_id" ? "a warehouse" : "a product"}
-            </option>
-            {(name === "warehouse_id" ? warehouses : products).map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
+          <Controller
+            name={name}
+            control={control}
+            render={({ field: selection }) => (
+              <CatalogSelect
+                id={name}
+                name={name}
+                label={name === "warehouse_id" ? "Warehouse" : "Product"}
+                value={selection.value}
+                onValueChange={selection.onChange}
+                onBlur={selection.onBlur}
+                triggerRef={selection.ref}
+                invalid={!!errors[name]}
+                describedBy={errors[name] ? name + "-error" : undefined}
+                options={[
+                  { value: "", label: "Select an option" },
+                  ...(name === "warehouse_id" ? warehouses : products).map(
+                    (choice) => ({ value: choice.id, label: choice.label }),
+                  ),
+                ]}
+              />
+            )}
+          />
           {errors[name] && (
             <p id={name + "-error"} className="text-sm text-destructive">
               {errors[name]?.message}
@@ -177,7 +195,7 @@ export function AdjustmentForm({
         <label htmlFor="quantity-delta" className="text-sm font-medium">
           Quantity change
         </label>
-        <input
+        <Input
           id="quantity-delta"
           inputMode="decimal"
           {...register("quantity_delta")}
@@ -201,7 +219,7 @@ export function AdjustmentForm({
         <label htmlFor="adjustment-reason" className="text-sm font-medium">
           Reason
         </label>
-        <textarea
+        <Textarea
           id="adjustment-reason"
           {...register("reason")}
           className={field + " py-2"}
@@ -218,9 +236,9 @@ export function AdjustmentForm({
           </p>
         )}
       </div>
-      <button type="submit" className={primary}>
+      <Button type="submit" className={primary}>
         Review adjustment
-      </button>
+      </Button>
     </form>
   );
 }

@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { CatalogSelect } from "@/components/catalog-select";
 import { movementLabels } from "@/lib/inventory";
 
-const field =
-  "min-h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary";
+const field = "min-h-11 w-full bg-white";
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
 export function inventoryFilters(
@@ -48,7 +50,11 @@ export function InventoryFilters({
 }) {
   const path = ledger ? "/inventory" : "/inventory/balances";
   return (
-    <form action={path} className="flex flex-wrap items-end gap-3">
+    <form
+      key={filters.toString()}
+      action={path}
+      className="transaction-filters inventory-filters"
+    >
       {["warehouse_id", "product_id"].map(
         (name) =>
           filters.has(name) && (
@@ -63,7 +69,7 @@ export function InventoryFilters({
       {["warehouse", "product"].map((name) => (
         <label key={name} className="grid gap-1 text-sm font-medium">
           {name === "warehouse" ? "Warehouse" : "Product"}
-          <input
+          <Input
             name={name}
             className={field}
             defaultValue={filters.get(name) ?? ""}
@@ -76,23 +82,22 @@ export function InventoryFilters({
         <>
           <label className="grid gap-1 text-sm font-medium">
             Movement type
-            <select
+            <CatalogSelect
               name="movement_type"
-              aria-label="Movement type"
-              className={field}
+              label="Movement type"
               defaultValue={filters.get("movement_type") ?? ""}
-            >
-              <option value="">All movements</option>
-              {Object.entries(movementLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "All movements" },
+                ...Object.entries(movementLabels).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+              ]}
+            />
           </label>
           <label className="grid gap-1 text-sm font-medium">
             Start date (UTC)
-            <input
+            <Input
               type="date"
               name="start"
               className={field}
@@ -101,7 +106,7 @@ export function InventoryFilters({
           </label>
           <label className="grid gap-1 text-sm font-medium">
             End date (UTC)
-            <input
+            <Input
               type="date"
               name="end"
               className={field}
@@ -110,12 +115,9 @@ export function InventoryFilters({
           </label>
         </>
       )}
-      <button
-        type="submit"
-        className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
+      <Button type="submit" className="transaction-button">
         Apply filters
-      </button>
+      </Button>
       {filters.size > 0 && (
         <Link
           href={path}
@@ -146,7 +148,10 @@ export function InventoryPagination({
     return path + "?" + search;
   };
   return (
-    <nav aria-label="Pagination" className="flex gap-4 text-sm">
+    <nav
+      aria-label="Pagination"
+      className="inventory-pagination flex flex-wrap items-center gap-4 text-sm"
+    >
       {page > 1 && (
         <Link href={link(page - 1)} className="text-primary underline">
           Previous page

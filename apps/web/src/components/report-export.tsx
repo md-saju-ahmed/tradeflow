@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { reportButton } from "@/components/report-view";
+import { Button } from "@/components/ui/button";
+import { Download, FileSpreadsheet } from "lucide-react";
 import { identityRequest } from "@/lib/identity";
 import { purchaseDate } from "@/lib/purchases";
 
@@ -135,24 +136,26 @@ export function ReportExport({ query }: { query: string }) {
 
   return (
     <section
-      className="space-y-2 rounded-lg border bg-card p-4"
+      className="report-export transaction-panel space-y-3"
       aria-label="Report export"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <button
+        <Button
           type="button"
           onClick={requestExport}
           disabled={loading || requesting || status === "processing"}
-          className={reportButton}
+          className="transaction-button"
         >
+          <FileSpreadsheet aria-hidden="true" />
           {requesting ? "Requesting export…" : "Export CSV"}
-        </button>
+        </Button>
         {status === "ready" && (
           <a
             href={`${endpoint}/${id}/download`}
             download
-            className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline"
+            className="transaction-button border bg-white"
           >
+            <Download size={16} aria-hidden="true" />
             Download CSV
           </a>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Ref } from "react";
 import {
   Select,
   SelectContent,
@@ -17,6 +18,10 @@ export function CatalogSelect({
   id,
   value,
   onValueChange,
+  onBlur,
+  triggerRef,
+  invalid,
+  describedBy,
 }: {
   name: string;
   label: string;
@@ -26,6 +31,10 @@ export function CatalogSelect({
   id?: string;
   value?: string;
   onValueChange?: (value: string) => void;
+  onBlur?: () => void;
+  triggerRef?: Ref<HTMLButtonElement>;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   return (
     <Select
@@ -38,6 +47,10 @@ export function CatalogSelect({
     >
       <SelectTrigger
         id={id}
+        ref={triggerRef}
+        onBlur={onBlur}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
         aria-label={label}
         className="catalog-control w-full min-h-11 bg-white"
       >

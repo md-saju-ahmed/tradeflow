@@ -11,21 +11,24 @@ export default async function NewAdjustment() {
   }
   const { warehouses, products } = await stockOptions();
   return (
-    <section className="space-y-5">
-      <Link href="/inventory" className="text-sm text-primary underline">
+    <section className="transaction-page space-y-7">
+      <Link href="/inventory" className="transaction-back">
         Back to stock movements
       </Link>
-      <h1 className="text-3xl font-semibold">New stock adjustment</h1>
+      <h1 className="transaction-title">New stock adjustment</h1>
+      <p className="transaction-description">
+        Correct a stock balance with a reason and a permanent ledger entry.
+      </p>
       {warehouses.length && products.length ? (
         <AdjustmentForm warehouses={warehouses} products={products} />
       ) : (
         <p>
           An active{" "}
-          <Link href="/warehouses" className="text-primary underline">
+          <Link href="/warehouses" className="transaction-link">
             warehouse
           </Link>{" "}
           and{" "}
-          <Link href="/products" className="text-primary underline">
+          <Link href="/products" className="transaction-link">
             product
           </Link>{" "}
           are required.
