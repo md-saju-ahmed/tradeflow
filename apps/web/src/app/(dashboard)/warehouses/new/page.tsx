@@ -9,10 +9,16 @@ export default async function NewWarehouse() {
     return <CatalogDenied href="/warehouses" label="Back to warehouses" />;
   return (
     <section className="space-y-5">
-      <Link href="/warehouses" className="text-sm text-primary underline">
+      <Link
+        href="/warehouses"
+        className="inline-flex min-h-11 items-center text-sm font-medium"
+      >
         Back to warehouses
       </Link>
-      <h1 className="text-3xl font-semibold">New warehouse</h1>
+      <h1 className="font-medium">New warehouse</h1>
+      <p className="warehouse-description">
+        Add a storage location for receiving and fulfilling orders.
+      </p>
       <WarehouseForm />
     </section>
   );

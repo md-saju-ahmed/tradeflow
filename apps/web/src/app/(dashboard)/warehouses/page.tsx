@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { Plus, Warehouse as WarehouseIcon } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { CatalogSelect } from "@/components/catalog-select";
 import { authenticatedGet, currentAccount } from "@/lib/current-account";
 import type { Warehouse } from "@/lib/warehouses";
-
-const input =
-  "min-h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary";
 
 export default async function Warehouses({
   searchParams,
@@ -27,113 +29,188 @@ export default async function Warehouses({
   if (!response.ok) throw new Error("Unable to load warehouses.");
   const { items, has_more }: { items: Warehouse[]; has_more: boolean } =
     await response.json();
+  const canManage = role === "owner" || role === "manager";
+  const filtered = q || status !== "active" || page > 1;
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Warehouses</h1>
-        {(role === "owner" || role === "manager") && (
-          <Link
-            href="/warehouses/new"
-            className="rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+    <section className="space-y-7" aria-labelledby="warehouse-title">
+      <header className="flex flex-wrap items-start justify-between gap-5">
+        <div>
+          <p className="warehouse-eyebrow">Your storage network</p>
+          <h1 id="warehouse-title">Warehouses</h1>
+          <p className="warehouse-description">
+            Keep track of the places your inventory calls home.
+          </p>
+        </div>
+        {canManage && (
+          <Button
+            className="warehouse-button"
+            render={<Link href="/warehouses/new" />}
           >
+            <Plus aria-hidden="true" />
             New warehouse
-          </Link>
+          </Button>
         )}
       </header>
-      <form action="/warehouses" className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm font-medium">
-          Search warehouses
-          <input
-            className={input}
-            name="q"
-            defaultValue={q}
-            maxLength={120}
-            placeholder="Name or code"
-          />
-        </label>
-        <label className="grid gap-1 text-sm font-medium">
-          Status
-          <select
-            aria-label="Status"
-            className={input}
-            name="status"
-            defaultValue={status}
-          >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="all">All statuses</option>
-          </select>
-        </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      <div className="warehouse-panel">
+        <form
+          key={filters.toString()}
+          action="/warehouses"
+          className="warehouse-filters"
+          aria-label="Warehouse filters"
         >
-          Apply filters
-        </button>
-        {(q || status !== "active") && (
-          <Link
-            href="/warehouses"
-            className="self-center text-sm text-primary underline"
-          >
-            Clear filters
-          </Link>
-        )}
-      </form>
-      {items.length ? (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted">
-              <tr>
-                {["Name", "Code", "Address", "Status"].map((label) => (
-                  <th key={label} scope="col" className="px-4 py-3">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {items.map((warehouse) => (
-                <tr key={warehouse.id}>
-                  <th scope="row" className="px-4 py-3 font-medium">
-                    <Link
-                      href={"/warehouses/" + warehouse.id}
-                      className="text-primary underline"
-                    >
-                      {warehouse.name}
-                    </Link>
-                  </th>
-                  <td className="px-4 py-3">{warehouse.code}</td>
-                  <td className="px-4 py-3">{warehouse.address || "—"}</td>
-                  <td className="px-4 py-3 capitalize">{warehouse.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <label className="warehouse-search">
+            Search warehouses
+            <Input
+              name="q"
+              defaultValue={q}
+              maxLength={120}
+              placeholder="Name or code"
+              className="min-h-11 bg-white"
+            />
+          </label>
+          <label>
+            Status
+            <CatalogSelect
+              name="status"
+              label="Status"
+              defaultValue={status}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+                { value: "all", label: "All statuses" },
+              ]}
+            />
+          </label>
+          <Button type="submit" className="warehouse-button">
+            Apply filters
+          </Button>
+          {(q || status !== "active") && (
+            <Link
+              href="/warehouses"
+              className="inline-flex min-h-11 items-center text-sm font-medium"
+            >
+              Clear filters
+            </Link>
+          )}
+        </form>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
+          <h2 className="text-lg font-medium">Warehouse directory</h2>
+          <p className="text-sm text-muted-foreground">
+            {items.length} {items.length === 1 ? "warehouse" : "warehouses"} on
+            this page
+          </p>
         </div>
-      ) : (
-        <p>No warehouses match these filters.</p>
-      )}
-      {(page > 1 || has_more) && (
-        <nav aria-label="Pagination" className="flex gap-4 text-sm">
-          {page > 1 && (
-            <Link
-              className="text-primary underline"
-              href={`/warehouses?${filters}&page=${page - 1}`}
-            >
-              Previous page
-            </Link>
-          )}
-          <span>Page {page}</span>
-          {has_more && (
-            <Link
-              className="text-primary underline"
-              href={`/warehouses?${filters}&page=${page + 1}`}
-            >
-              Next page
-            </Link>
-          )}
-        </nav>
-      )}
+        {items.length ? (
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label="Warehouse list"
+            tabIndex={0}
+          >
+            <table className="warehouse-table">
+              <caption className="sr-only">
+                Warehouses matching the selected filters
+              </caption>
+              <thead>
+                <tr>
+                  {["Name", "Code", "Address", "Status"].map((label) => (
+                    <th key={label} scope="col">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((warehouse) => (
+                  <tr key={warehouse.id}>
+                    <th scope="row">
+                      <Link href={"/warehouses/" + warehouse.id}>
+                        {warehouse.name}
+                      </Link>
+                    </th>
+                    <td className="font-mono text-xs">{warehouse.code}</td>
+                    <td className="text-muted-foreground">
+                      {warehouse.address || "Not set"}
+                    </td>
+                    <td>
+                      <Badge
+                        className={`warehouse-status warehouse-status-${warehouse.status}`}
+                      >
+                        {warehouse.status}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="grid justify-items-center gap-3 border-y px-6 py-12 text-center">
+            <span className="rounded-2xl bg-[#eaf4ee] p-4 text-[#176b54]">
+              <WarehouseIcon size={28} aria-hidden="true" />
+            </span>
+            <h3 className="text-lg font-medium">
+              {filtered
+                ? "No warehouses match these filters."
+                : "No active warehouses yet."}
+            </h3>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              {filtered
+                ? "Try another name, code, or status."
+                : "Add your first location to start organizing your inventory."}
+            </p>
+            {filtered ? (
+              <Button
+                variant="outline"
+                className="warehouse-button"
+                render={<Link href="/warehouses" />}
+              >
+                Clear filters
+              </Button>
+            ) : (
+              canManage && (
+                <Button
+                  className="warehouse-button"
+                  render={<Link href="/warehouses/new" />}
+                >
+                  New warehouse
+                </Button>
+              )
+            )}
+          </div>
+        )}
+        <footer className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 text-sm text-muted-foreground">
+          <p>25 warehouses per page</p>
+          <nav
+            aria-label="Pagination"
+            className="flex flex-wrap items-center gap-3"
+          >
+            {page > 1 && (
+              <Button
+                variant="outline"
+                className="warehouse-button"
+                render={
+                  <Link href={`/warehouses?${filters}&page=${page - 1}`} />
+                }
+              >
+                Previous page
+              </Button>
+            )}
+            <span aria-current="page">Page {page}</span>
+            {has_more && (
+              <Button
+                variant="outline"
+                className="warehouse-button"
+                render={
+                  <Link href={`/warehouses?${filters}&page=${page + 1}`} />
+                }
+              >
+                Next page
+              </Button>
+            )}
+          </nav>
+        </footer>
+      </div>
     </section>
   );
 }

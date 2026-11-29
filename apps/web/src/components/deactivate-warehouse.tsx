@@ -2,6 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import { identityRequest } from "@/lib/identity";
 
 export function DeactivateWarehouse({
@@ -15,17 +26,15 @@ export function DeactivateWarehouse({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
+  const [open, setOpen] = useState(false);
+
   async function deactivate() {
-    if (
-      !window.confirm(
-        "Deactivate " + name + "? The warehouse record will remain available.",
-      )
-    )
-      return;
     setPending(true);
     setError("");
     try {
       await identityRequest("/warehouses/" + id + "/deactivate", "POST");
+      setOpen(false);
+      setPending(false);
       router.refresh();
     } catch (error) {
       setError(
@@ -38,20 +47,36 @@ export function DeactivateWarehouse({
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        onClick={deactivate}
-        disabled={pending}
-        className="min-h-11 rounded-md px-3 text-sm text-destructive underline focus-visible:outline-2 disabled:opacity-60"
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger
+        render={<Button variant="outline" className="warehouse-button" />}
       >
         Deactivate warehouse
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="warehouse-workspace">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Deactivate {name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            The warehouse record will remain available. A warehouse must have no
+            stock or open orders before it can be deactivated.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <Button
+            disabled={pending}
+            onClick={deactivate}
+            className="warehouse-confirm"
+          >
+            {pending ? "Deactivating..." : "Deactivate warehouse"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

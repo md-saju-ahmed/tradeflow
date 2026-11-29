@@ -1,0 +1,156 @@
+.warehouse-workspace {
+  --primary: #17251f;
+  --ring: #82988a;
+  --input: #cad9cf;
+  --muted: #f3f7f4;
+  --muted-foreground: #56675e;
+  --border: #dbe6df;
+  color: #17251f;
+  min-width: 0;
+  line-height: 1.6;
+}
+.warehouse-workspace h1 {
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 500;
+  letter-spacing: -1px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.warehouse-workspace a {
+  text-decoration: none;
+}
+.warehouse-workspace a:hover {
+  color: #176b54;
+}
+.warehouse-workspace .warehouse-button {
+  min-height: 44px;
+  height: auto;
+  border-radius: 100px;
+  padding: 10px 18px;
+  gap: 8px;
+}
+.warehouse-workspace
+  :is(input, textarea, [data-slot="select-trigger"]):focus-visible {
+  outline: none;
+  border-color: #82988a;
+  box-shadow: 0 0 0 3px #17251f14;
+}
+.warehouse-workspace :is(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid #82988a;
+  outline-offset: 3px;
+}
+.warehouse-workspace [data-slot="select-trigger"] {
+  min-height: 44px;
+}
+.warehouse-eyebrow {
+  font:
+    12px ui-monospace,
+    monospace;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #176b54;
+  margin-bottom: 10px;
+}
+.warehouse-description {
+  margin-top: 10px;
+  color: #56675e;
+  font-size: 15px;
+}
+.warehouse-panel {
+  border: 1px solid #dbe6df;
+  border-radius: 16px;
+  background: white;
+  box-shadow: none;
+}
+.warehouse-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  padding: 24px;
+  background: #f3faf6;
+  border-bottom: 1px solid #dbe6df;
+  border-radius: 16px 16px 0 0;
+}
+.warehouse-filters label {
+  display: grid;
+  gap: 8px;
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.warehouse-filters .warehouse-search {
+  flex: 2 1 280px;
+}
+.warehouse-table {
+  width: 100%;
+  min-width: 680px;
+  text-align: left;
+  font-size: 14px;
+}
+.warehouse-table :is(th, td) {
+  padding: 18px 24px;
+  border-bottom: 1px solid #e3ebe6;
+}
+.warehouse-table thead {
+  background: #f8fbf9;
+  color: #56675e;
+}
+.warehouse-table th {
+  font-weight: 500;
+}
+.warehouse-table tbody tr:hover {
+  background: #f8fbf9;
+}
+.warehouse-table tbody th {
+  min-width: 210px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+.warehouse-table tbody a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.warehouse-table td {
+  max-width: 400px;
+  overflow-wrap: anywhere;
+}
+.warehouse-status {
+  border-radius: 100px;
+  padding: 4px 10px;
+  background: #eaf4ee;
+  color: #176b54;
+  border: 1px solid #dbe6df;
+  text-transform: capitalize;
+}
+.warehouse-status-inactive {
+  background: #f1f4f2;
+  color: #56675e;
+}
+.warehouse-form,
+.warehouse-attributes {
+  padding: 28px;
+  max-width: 840px;
+}
+.warehouse-confirm {
+  color: #b42318;
+  background: #fff1f0;
+}
+.warehouse-workspace textarea {
+  min-height: 120px;
+}
+.warehouse-workspace a[data-slot="button"]:hover {
+  color: inherit;
+}
+@media (max-width: 580px) {
+  .warehouse-filters,
+  .warehouse-form,
+  .warehouse-attributes {
+    padding: 18px;
+  }
+  .warehouse-filters label {
+    flex-basis: 100%;
+  }
+}
