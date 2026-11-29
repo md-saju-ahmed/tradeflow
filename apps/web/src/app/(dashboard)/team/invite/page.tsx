@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ArrowLeft, Mail, Send, ShieldCheck } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { IdentityForm } from "@/components/identity-form";
 import { RevokeInvitation } from "@/components/revoke-invitation";
 import { TeamPagination, teamPage } from "@/components/team-pagination";
@@ -25,7 +28,7 @@ export default async function InviteTeam({
     return (
       <section className="space-y-3">
         <h1 className="text-2xl font-semibold">Permission denied</h1>
-        <Link className="text-primary underline" href="/dashboard">
+        <Link className="transaction-back" href="/dashboard">
           Back to dashboard
         </Link>
       </section>
@@ -42,47 +45,84 @@ export default async function InviteTeam({
     )
     .map(([value, label]) => ({ value, label }));
   return (
-    <section className="max-w-3xl space-y-6">
-      <Link href="/team" className="text-sm text-primary underline">
+    <section className="team-page space-y-7">
+      <Link href="/team" className="transaction-back gap-2">
+        <ArrowLeft size={16} aria-hidden="true" />
         Back to team
       </Link>
-      <h1 className="text-3xl font-semibold">Invite a team member</h1>
-      <div className="max-w-md rounded-lg border bg-card p-5">
+      <header>
+        <p className="transaction-eyebrow">Grow your team</p>
+        <h1 className="transaction-title">Invite a team member</h1>
+        <p className="transaction-description">
+          Give the right people access to your workspace.
+        </p>
+      </header>
+      <Card className="team-invite-panel">
+        <div>
+          <span className="team-section-icon">
+            <Send size={20} aria-hidden="true" />
+          </span>
+          <h2>Send an invitation</h2>
+          <p className="transaction-description">
+            An email invitation lets your teammate join this organization with
+            the role you choose.
+          </p>
+          <p className="team-permission-note">
+            <ShieldCheck size={18} aria-hidden="true" />
+            {account.role === "owner"
+              ? "Owners can invite members with any role."
+              : "Managers can invite Sales Staff and Warehouse Staff."}
+          </p>
+        </div>
         <IdentityForm
+          appearance="team"
           fields={[emailField, { name: "role", label: "Role", options }]}
           endpoint="/invitations"
           submit="Send invitation"
           success="Invitation queued."
         />
-      </div>
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Pending invitations</h2>
+      </Card>
+      <section className="space-y-5">
+        <div className="team-section-heading">
+          <Mail size={18} aria-hidden="true" />
+          <h2>Pending invitations</h2>
+        </div>
         {result.items.length ? (
-          <ul className="divide-y rounded-lg border bg-card px-4">
+          <ul className="team-invitations">
             {result.items.map((invitation) => (
-              <li
-                key={invitation.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
-              >
+              <li key={invitation.id} className="team-invitation">
                 <div className="min-w-0">
-                  <p className="break-words font-medium">{invitation.email}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {roleLabels[invitation.role]}. Expires{" "}
-                    <time dateTime={invitation.expires_at}>
-                      {new Intl.DateTimeFormat("en", {
-                        dateStyle: "medium",
-                        timeZone: "UTC",
-                      }).format(new Date(invitation.expires_at))}{" "}
-                      UTC
-                    </time>
+                  <p className="wrap-anywhere font-medium">
+                    {invitation.email}
                   </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <Badge variant="outline" className="team-role">
+                      {roleLabels[invitation.role]}
+                    </Badge>
+                    <span>
+                      Expires{" "}
+                      <time dateTime={invitation.expires_at}>
+                        {new Intl.DateTimeFormat("en", {
+                          dateStyle: "medium",
+                          timeZone: "UTC",
+                        }).format(new Date(invitation.expires_at))}{" "}
+                        UTC
+                      </time>
+                    </span>
+                  </div>
                 </div>
                 <RevokeInvitation id={invitation.id} email={invitation.email} />
               </li>
             ))}
           </ul>
         ) : (
-          <p>No pending invitations on this page.</p>
+          <div className="transaction-empty">
+            <h3>No pending invitations on this page.</h3>
+            <p>
+              New invitations will appear here until they are accepted or
+              expire.
+            </p>
+          </div>
         )}
         <TeamPagination
           path="/team/invite"

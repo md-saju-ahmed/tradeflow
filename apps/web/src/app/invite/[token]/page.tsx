@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { AuthPanel } from "@/components/auth-panel";
+import { AuthEntry } from "@/components/auth-entry";
+import { Badge } from "@/components/ui/badge";
 import { IdentityForm } from "@/components/identity-form";
 import { invitationToken, roleLabels } from "@/lib/identity";
 
@@ -19,15 +20,14 @@ export default async function Invitation({
     : null;
   if (!token || result?.status === 404) {
     return (
-      <AuthPanel title="Invitation unavailable">
-        <p>
-          This invitation is invalid, expired, revoked, or already used. Ask
-          your team for a new link.
-        </p>
-        <Link href="/login" className="text-primary underline">
+      <AuthEntry
+        title="Invitation unavailable"
+        description="This invitation is invalid, expired, revoked, or already used. Ask your team for a new link."
+      >
+        <Link href="/login" className="text-sm text-primary">
           Go to log in
         </Link>
-      </AuthPanel>
+      </AuthEntry>
     );
   }
   if (!result?.ok) throw new Error("Unable to load this invitation.");
@@ -37,16 +37,23 @@ export default async function Invitation({
   } = await result.json();
   const signedIn = (await cookies()).has("tradeflow_session");
   return (
-    <AuthPanel title="Join your team">
+    <AuthEntry
+      title="Join your team"
+      description="Your next workspace is ready. Accept your invitation to get started."
+    >
       <p>
         Join <strong>{invitation.organization_name}</strong> as{" "}
-        {roleLabels[invitation.role]}.
+        <Badge variant="outline" className="h-auto px-3 py-1">
+          {roleLabels[invitation.role]}
+        </Badge>
+        .
       </p>
       <p className="text-sm text-muted-foreground">
         Use the email address that received the invitation.
       </p>
       {signedIn && (
         <IdentityForm
+          appearance="team"
           fields={[]}
           endpoint="/invitations/accept"
           token={token}
@@ -58,6 +65,6 @@ export default async function Invitation({
         <Link href={`/login?invite=${token}`}>Log in</Link>
         <Link href={`/register?invite=${token}`}>Create an account</Link>
       </nav>
-    </AuthPanel>
+    </AuthEntry>
   );
 }

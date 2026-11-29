@@ -22,6 +22,7 @@ export function CatalogSelect({
   triggerRef,
   invalid,
   describedBy,
+  disabled = false,
 }: {
   name: string;
   label: string;
@@ -35,6 +36,7 @@ export function CatalogSelect({
   triggerRef?: Ref<HTMLButtonElement>;
   invalid?: boolean;
   describedBy?: string;
+  disabled?: boolean;
 }) {
   return (
     <Select
@@ -44,6 +46,7 @@ export function CatalogSelect({
       onValueChange={(next) => onValueChange?.(next ?? "")}
       items={options}
       required={required}
+      disabled={disabled}
     >
       <SelectTrigger
         id={id}

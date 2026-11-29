@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CatalogSelect } from "@/components/catalog-select";
+import { Button } from "@/components/ui/button";
 import { identityRequest, roleLabels } from "@/lib/identity";
 
 export function MemberControls({
@@ -39,33 +41,30 @@ export function MemberControls({
   }
 
   return (
-    <div className="min-w-56 space-y-1">
+    <div className="team-member-controls space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          aria-label={`Role for ${name}`}
+        <CatalogSelect
+          name={`role-${id}`}
+          label={`Role for ${name}`}
           value={nextRole}
           disabled={pending}
-          onChange={(event) =>
-            setRole(event.target.value as keyof typeof roleLabels)
-          }
-          className="min-h-11 rounded-md border border-input bg-background px-2 focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          {Object.entries(roleLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button
+          onValueChange={(value) => setRole(value as keyof typeof roleLabels)}
+          options={Object.entries(roleLabels).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
+        <Button
           type="button"
           aria-label={`Save role for ${name}`}
           disabled={pending || nextRole === role}
           onClick={() => void update({ role: nextRole })}
-          className="min-h-11 rounded px-2 text-primary underline focus-visible:outline-2 disabled:opacity-60"
+          variant="outline"
+          className="transaction-button"
         >
           Save role
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={pending}
           onClick={() => {
@@ -77,10 +76,11 @@ export function MemberControls({
               return;
             void update({ status: next });
           }}
-          className="min-h-11 rounded px-2 text-primary underline focus-visible:outline-2 disabled:opacity-60"
+          variant="ghost"
+          className={`transaction-button ${status === "active" ? "transaction-danger" : ""}`}
         >
           {status === "active" ? "Deactivate" : "Reactivate"}
-        </button>
+        </Button>
       </div>
       {message && <p role="status">{message}</p>}
     </div>

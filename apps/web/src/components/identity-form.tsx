@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { CatalogSelect } from "@/components/catalog-select";
 import { identityRequest } from "@/lib/identity";
 
 import type { Field } from "@/lib/identity-fields";
@@ -19,7 +20,7 @@ type FormProps = {
   next?: string;
   token?: string;
   success?: string;
-  appearance?: "settings";
+  appearance?: "settings" | "team";
 };
 
 export function IdentityForm({
@@ -34,8 +35,8 @@ export function IdentityForm({
 }: FormProps) {
   const router = useRouter();
   const [feedback, setFeedback] = useState("");
-  const TextInput = appearance === "settings" ? Input : "input";
-  const SubmitButton = appearance === "settings" ? Button : "button";
+  const TextInput = appearance ? Input : "input";
+  const SubmitButton = appearance ? Button : "button";
   const rules = Object.fromEntries(
     fields.map((field) => {
       const minimum = field.minimum ?? 1;
@@ -61,7 +62,7 @@ export function IdentityForm({
         values.password === values.confirm_password,
       { path: ["confirm_password"], message: "Passwords must match." },
     );
-  const { register, handleSubmit, formState, setError } = useForm({
+  const { register, control, handleSubmit, formState, setError } = useForm({
     resolver: zodResolver(schema),
     defaultValues: Object.fromEntries(
       fields.map((field) => [field.name, field.value ?? ""]),
@@ -101,7 +102,29 @@ export function IdentityForm({
             <label htmlFor={id} className="text-sm font-medium">
               {field.label}
             </label>
-            {field.options ? (
+            {field.options && appearance === "team" ? (
+              <Controller
+                name={field.name}
+                control={control}
+                render={({ field: select }) => (
+                  <CatalogSelect
+                    name={select.name}
+                    label={field.label}
+                    id={id}
+                    value={select.value}
+                    onValueChange={select.onChange}
+                    onBlur={select.onBlur}
+                    triggerRef={select.ref}
+                    invalid={Boolean(error)}
+                    describedBy={error ? `${id}-error` : undefined}
+                    options={[
+                      { value: "", label: "Select a role" },
+                      ...(field.options ?? []),
+                    ]}
+                  />
+                )}
+              />
+            ) : field.options ? (
               <select
                 {...register(field.name)}
                 id={id}
@@ -126,7 +149,7 @@ export function IdentityForm({
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : undefined}
                 className={
-                  appearance === "settings"
+                  appearance
                     ? "min-h-11 w-full"
                     : "min-h-11 w-full rounded-md border border-input bg-background px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
                 }
@@ -153,7 +176,7 @@ export function IdentityForm({
       <SubmitButton
         type="submit"
         className={
-          appearance === "settings"
+          appearance
             ? "transaction-button"
             : "min-h-11 w-full rounded-md bg-primary px-4 font-medium text-primary-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
         }
