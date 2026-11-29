@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AuthEntry } from "@/components/auth-entry";
 import { IdentityForm } from "@/components/identity-form";
 import { invitationToken } from "@/lib/identity";
+import { optionalCurrentAccount } from "@/lib/current-account";
 import {
   confirmationField,
   emailField,
@@ -13,6 +15,16 @@ export default async function Register({
   searchParams,
 }: PageProps<"/register">) {
   const token = invitationToken((await searchParams).invite);
+  const account = await optionalCurrentAccount();
+  if (account) {
+    redirect(
+      token
+        ? `/invite/${token}`
+        : account.organization_id && account.role
+          ? "/dashboard"
+          : "/onboarding",
+    );
+  }
   return (
     <AuthEntry
       title="Create an account"
