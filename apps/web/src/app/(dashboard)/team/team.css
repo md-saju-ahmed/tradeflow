@@ -1,0 +1,121 @@
+.team-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.team-section-heading svg {
+  color: #176b54;
+}
+.team-table {
+  min-width: 760px;
+}
+.team-table:has(.team-member-controls) {
+  min-width: 1100px;
+}
+.team-table td {
+  overflow-wrap: anywhere;
+}
+.team-member-controls {
+  position: relative;
+  min-width: 280px;
+  max-width: 420px;
+}
+.team-member-controls [data-slot="select-trigger"] {
+  width: 175px;
+  flex-shrink: 0;
+}
+.team-member-controls [role="status"] {
+  color: #56675e;
+  font-size: 13px;
+}
+.team-role,
+.team-status {
+  height: auto;
+  padding: 4px 10px;
+  border-color: #dbe6df;
+  background: #f3f7f4;
+  color: #56675e;
+  font-weight: 400;
+}
+.team-status[data-status="active"] {
+  color: #176b54;
+  background: #eaf4ee;
+}
+.team-invite-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  padding: 28px;
+  border: 1px solid #dbe6df;
+  border-radius: 16px;
+  background: white;
+  box-shadow: none;
+}
+.team-invite-panel h2 {
+  font-size: 18px;
+  font-weight: 500;
+}
+.team-section-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: #eaf4ee;
+  color: #176b54;
+}
+.team-permission-note {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  margin-top: 24px;
+  font-size: 13px;
+  color: #56675e;
+}
+.team-permission-note svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: #176b54;
+}
+.team-invitations {
+  padding-inline: 24px;
+  border: 1px solid #dbe6df;
+  border-radius: 16px;
+  background: white;
+}
+.team-invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 22px;
+}
+.team-invitation + .team-invitation {
+  border-top: 1px solid #e3ebe6;
+}
+.team-invitation > div {
+  min-width: 0;
+}
+.team-pagination a {
+  padding: 8px 16px;
+  border: 1px solid #dbe6df;
+  border-radius: 100px;
+  background: white;
+}
+.team-pagination a:hover {
+  background: #eaf4ee;
+}
+@media (max-width: 760px) {
+  .team-invite-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 20px;
+  }
+  .team-invitations {
+    padding-inline: 18px;
+  }
+}

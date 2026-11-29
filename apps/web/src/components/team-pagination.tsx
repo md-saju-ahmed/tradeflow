@@ -16,21 +16,18 @@ export function TeamPagination({
 }) {
   if (page === 1 && !hasMore) return null;
   return (
-    <nav aria-label="Pagination" className="flex items-center gap-4 text-sm">
+    <nav
+      aria-label="Pagination"
+      className="transaction-pagination team-pagination"
+    >
       {page > 1 && (
-        <Link
-          className="text-primary underline"
-          href={`${path}?page=${page - 1}`}
-        >
+        <Link className="transaction-back" href={`${path}?page=${page - 1}`}>
           Previous page
         </Link>
       )}
       <span>Page {page}</span>
       {hasMore && (
-        <Link
-          className="text-primary underline"
-          href={`${path}?page=${page + 1}`}
-        >
+        <Link className="transaction-back" href={`${path}?page=${page + 1}`}>
           Next page
         </Link>
       )}

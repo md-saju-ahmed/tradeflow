@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { identityRequest } from "@/lib/identity";
 
 export function RevokeInvitation({ id, email }: { id: string; email: string }) {
@@ -26,15 +27,16 @@ export function RevokeInvitation({ id, email }: { id: string; email: string }) {
   }
   return (
     <div>
-      <button
+      <Button
         type="button"
         onClick={revoke}
         disabled={pending}
         aria-label={`Revoke invitation for ${email}`}
-        className="min-h-11 rounded-md px-3 text-sm text-destructive underline focus-visible:outline-2"
+        variant="ghost"
+        className="transaction-button transaction-danger"
       >
         {pending ? "Revoking…" : "Revoke"}
-      </button>
+      </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
