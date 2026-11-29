@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AuthPanel } from "@/components/auth-panel";
+import { AuthEntry } from "@/components/auth-entry";
 import { IdentityForm } from "@/components/identity-form";
 import { invitationToken } from "@/lib/identity";
 import {
@@ -14,9 +14,17 @@ export default async function Register({
 }: PageProps<"/register">) {
   const token = invitationToken((await searchParams).invite);
   return (
-    <AuthPanel title="Create an account">
+    <AuthEntry
+      title="Create an account"
+      description="A shared home for your stock, orders, and team. Start with your account."
+    >
       <IdentityForm
-        fields={[nameField, emailField, passwordField, confirmationField]}
+        fields={[
+          { ...nameField, placeholder: "Enter your full name" },
+          { ...emailField, placeholder: "you@example.com" },
+          { ...passwordField, placeholder: "At least 12 characters" },
+          { ...confirmationField, placeholder: "Re-enter your password" },
+        ]}
         endpoint="/auth/register"
         submit="Create account"
         next={token ? `/invite/${token}` : "/onboarding"}
@@ -27,6 +35,6 @@ export default async function Register({
       >
         Already registered? Log in
       </Link>
-    </AuthPanel>
+    </AuthEntry>
   );
 }

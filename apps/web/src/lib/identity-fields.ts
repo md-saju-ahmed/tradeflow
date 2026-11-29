@@ -4,6 +4,7 @@ export type Field = {
   label: string;
   type?: "email" | "password";
   autoComplete?: string;
+  placeholder?: string;
   value?: string;
   minimum?: number;
   maximum?: number;
