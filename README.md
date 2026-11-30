@@ -126,11 +126,37 @@ docker compose --profile load run --rm --no-deps k6 run /scripts/concurrency.js
 The read baseline requires p95 below 500 ms and zero failed reads. Credentials,
 generated results, screenshots, and traces stay ignored; test source stays in Git.
 
+### GitHub Actions
+
+The `Checks` workflow runs on pushes and pull requests to `main`, and can be run
+manually from GitHub's Actions tab. It checks Python formatting/lint and the full
+API/PostgreSQL suite, frontend formatting/lint/types/build, Chromium/Firefox/WebKit
+regressions and accessibility, and live security/business workflows against
+disposable Compose services with Mailpit. It uses the example local configuration
+and needs no deployment secrets or external email account.
+
+Checks use a standard Ubuntu runner, cancel superseded runs, and stop after 25
+minutes. They do not upload artifacts or use dependency caches. Standard runners
+are [free for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage).
+For a private repository, stay within the account's included free minutes and
+keep paid Actions usage disabled; do not enable usage billing or larger runners.
+The first hosted workflow run still needs verification after these changes are pushed.
+
+### Low-stock alerts
+
+Stock adjustments, transfers, receipts, sales reservations, fulfillment, cancellation,
+and threshold edits check affected products immediately in the same transaction.
+Available stock strictly below its threshold produces one alert per shortage;
+recovery to or above the threshold allows a later shortage to alert again.
+Permissions and preferences control recipients and optional email. Email delivery
+uses durable jobs. The maintenance scan remains a fallback for missed checks.
+
 ## Deployment
 
-**Status:** durable jobs and Brevo HTTPS email are implemented; real-provider
-email delivery, event-driven low-stock checks, GitHub Actions, and hosted
-verification remain pending. Free tiers have usage limits and cold-start delays.
+**Status:** durable jobs, Brevo HTTPS email, event-driven low-stock checks, and
+GitHub Actions configuration are implemented. Real-provider email delivery,
+the first hosted Actions run, and deployment verification remain pending.
+Free tiers have usage limits and cold-start delays.
 
 Use the root `.env.example` as the configuration reference. Set secrets only in
 the appropriate provider dashboard; never commit populated environment files.
@@ -162,8 +188,9 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 Create one signed QStash POST schedule for
 `https://YOUR-API.onrender.com/api/v1/jobs/maintenance`, body `{}`, cron
-`*/15 * * * *` (UTC). This handles recovery, cleanup, and current periodic stock
-checks. Include scheduled deliveries and retries in the free message budget.
+`*/15 * * * *` (UTC). This handles recovery, cleanup, and fallback stock checks.
+Stock-changing requests check their affected thresholds immediately. Include
+scheduled deliveries and retries in the free message budget.
 Local development uses the Compose job runner and Mailpit instead.
 
 ### Email on the free deployment

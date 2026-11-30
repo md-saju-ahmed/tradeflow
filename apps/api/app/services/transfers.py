@@ -10,6 +10,7 @@ from app.audit import record_audit
 from app.idempotency import claim_request
 from app.schemas.transfers import TransferInput
 from app.services.identity import Database, Principal
+from app.services.notifications import evaluate_low_stock
 
 
 def create_transfer(
@@ -127,4 +128,8 @@ def create_transfer(
             "quantity": str(data.quantity),
         },
     )
+    for balance in balances:
+        evaluate_low_stock(
+            db, tenant.organization_id, balance["warehouse_id"], [data.product_id]
+        )
     return {"id": transfer_id}

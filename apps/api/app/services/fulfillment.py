@@ -9,7 +9,7 @@ from app.audit import record_audit
 from app.idempotency import claim_request
 from app.schemas.fulfillment import FulfillmentInput
 from app.services.identity import Database, Principal
-from app.services.notifications import publish_notification
+from app.services.notifications import evaluate_low_stock, publish_notification
 from app.services.purchases import RequestKey
 
 
@@ -65,6 +65,12 @@ def append_movements(db: Connection, entries: list[dict]) -> None:
                     :on_hand, :reserved, :source_type, :reference)
         """),
         entries,
+    )
+    evaluate_low_stock(
+        db,
+        entries[0]["org"],
+        entries[0]["warehouse"],
+        [entry["product"] for entry in entries],
     )
 
 

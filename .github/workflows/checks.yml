@@ -1,0 +1,67 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Build API test image
+        run: docker compose -f compose.test.yaml -p tradeflow-test build api-tests
+      - name: Check Python formatting and lint
+        run: docker compose -f compose.test.yaml -p tradeflow-test run --rm --no-deps api-tests sh -c 'black --check . && ruff check --no-cache .'
+      - name: Run API and PostgreSQL tests
+        run: docker compose -f compose.test.yaml -p tradeflow-test up --abort-on-container-exit --exit-code-from api-tests
+      - name: Install frontend dependencies
+        working-directory: apps/web
+        run: npm ci
+      - name: Check frontend formatting, lint, types, and build
+        working-directory: apps/web
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+          npm run build
+      - name: Install browser engines
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run browser regressions and accessibility checks
+        working-directory: apps/web
+        run: npm run test:e2e
+      - name: Start disposable application
+        run: |
+          cp .env.example .env
+          docker compose -p tradeflow-ci up -d --build --wait --wait-timeout 180
+      - name: Run live security and business workflows
+        working-directory: apps/web
+        run: npm run test:e2e:live
+      - name: Stop disposable services
+        if: always()
+        run: |
+          docker compose -f compose.test.yaml -p tradeflow-test down -v --remove-orphans
+          if [ -f .env ]; then
+            docker compose -p tradeflow-ci down -v --remove-orphans
+          fi

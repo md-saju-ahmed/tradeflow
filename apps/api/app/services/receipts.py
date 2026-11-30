@@ -9,7 +9,7 @@ from app.audit import record_audit
 from app.idempotency import claim_request
 from app.schemas.receipts import ReceiptInput
 from app.services.identity import Database, Principal
-from app.services.notifications import publish_notification
+from app.services.notifications import evaluate_low_stock, publish_notification
 from app.services.purchases import RequestKey
 
 
@@ -156,6 +156,9 @@ def receive_purchase(
             "previous_status": order["status"],
             "receipt_id": str(receipt_id),
         },
+    )
+    evaluate_low_stock(
+        db, org, order["warehouse_id"], [entry["product"] for entry in accepted]
     )
     publish_notification(
         db,

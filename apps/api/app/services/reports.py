@@ -348,6 +348,8 @@ def set_stock_threshold(
         params,
     ).scalar_one_or_none()
     if threshold_id is not None:
+        from app.services.notifications import evaluate_low_stock
+
         record_audit(
             db,
             org,
@@ -361,3 +363,4 @@ def set_stock_threshold(
                 "threshold": f"{data.threshold:.4f}",
             },
         )
+        evaluate_low_stock(db, org, warehouse_id, [product_id])

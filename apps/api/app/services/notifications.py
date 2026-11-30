@@ -60,7 +60,24 @@ def publish_notification(
         enqueue(db, "notifications", {})
 
 
-def evaluate_low_stock(db: Connection) -> None:
+def evaluate_low_stock(
+    db: Connection,
+    org: UUID | None = None,
+    warehouse: UUID | None = None,
+    products: list[UUID] | None = None,
+) -> None:
+    scope = (
+        ""
+        if org is None
+        else """
+        AND t.organization_id = :org AND t.warehouse_id = :warehouse
+        AND t.product_id = ANY(:products)
+    """
+    )
+    # Stock-changing transactions wait for an in-progress check; maintenance skips it.
+    locking = (
+        "LIMIT 100 FOR UPDATE OF t SKIP LOCKED" if org is None else "FOR UPDATE OF t"
+    )
     alerts = (
         db.execute(
             text(f"""
@@ -69,8 +86,10 @@ def evaluate_low_stock(db: Connection) -> None:
             {THRESHOLD_SOURCE}
             AND EXISTS (SELECT 1 FROM organizations o WHERE o.id = t.organization_id AND o.status = 'active')
             AND NOT t.alerted AND {BELOW_THRESHOLD}
-            ORDER BY t.id LIMIT 100 FOR UPDATE OF t SKIP LOCKED
+            {scope}
+            ORDER BY t.id {locking}
         """),
+            {"org": org, "warehouse": warehouse, "products": products},
         )
         .mappings()
         .all()

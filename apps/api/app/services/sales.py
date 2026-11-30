@@ -10,7 +10,7 @@ from app.audit import record_audit
 from app.idempotency import claim_request
 from app.schemas.sales import SalesDraft
 from app.services.identity import Database, Principal
-from app.services.notifications import publish_notification
+from app.services.notifications import evaluate_low_stock, publish_notification
 from app.services.purchases import RequestKey, serialize
 
 Status = Literal["draft", "confirmed", "partially_fulfilled", "fulfilled", "cancelled"]
@@ -221,6 +221,7 @@ def confirm_sale(
         order_id,
         {"previous_status": "draft", "status": "confirmed"},
     )
+    evaluate_low_stock(db, org, warehouse, products)
     publish_notification(
         db,
         org,
