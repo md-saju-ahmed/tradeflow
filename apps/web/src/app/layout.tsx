@@ -5,6 +5,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "TradeFlow",
   description: "Inventory and operations platform",
+  icons: {
+    icon: { url: "/TradeFlow.svg", type: "image/svg+xml", sizes: "any" },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
