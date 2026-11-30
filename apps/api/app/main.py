@@ -1,7 +1,7 @@
 import os
 from typing import Literal
 
-from fastapi import FastAPI, Response
+from fastapi import Depends, FastAPI, Response
 from pydantic import BaseModel
 from redis import Redis
 from redis.backoff import NoBackoff
@@ -20,6 +20,8 @@ from app.fulfillment import router as fulfillment_router
 from app.identity import router as identity_router
 from app.inventory import router as inventory_router
 from app.invoices import router as invoices_router
+from app.jobs import dispatch_after_response
+from app.jobs import router as jobs_router
 from app.notifications import router as notifications_router
 from app.organizations import router as organizations_router
 from app.purchases import router as purchases_router
@@ -31,7 +33,8 @@ from app.team import router as team_router
 from app.transfers import router as transfers_router
 from app.warehouses import router as warehouses_router
 
-app = FastAPI(title="TradeFlow API")
+app = FastAPI(title="TradeFlow API", dependencies=[Depends(dispatch_after_response)])
+app.include_router(jobs_router)
 install_error_handlers(app)
 app.include_router(identity_router)
 app.include_router(organizations_router)

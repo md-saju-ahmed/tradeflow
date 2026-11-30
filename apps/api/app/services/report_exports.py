@@ -17,6 +17,7 @@ from app.schemas.report_exports import (
     ExportTooLarge,
 )
 from app.services.identity import Database, Principal
+from app.services.jobs import enqueue
 from app.services.purchases import RequestKey
 from app.services.reports import (
     FINANCIAL_ROWS,
@@ -90,6 +91,7 @@ def request_export(
                 "filters": data.model_dump_json(exclude={"kind"}),
             },
         )
+        enqueue(db, "exports", {})
     response.headers["Cache-Control"] = "no-store"
     return export_status(find_export(db, tenant, requester, export_id))
 

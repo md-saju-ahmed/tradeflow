@@ -8,7 +8,6 @@ from uuid import UUID, uuid4
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, HTTPException, Request, Response
-from kombu.exceptions import OperationalError
 from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import Connection, text
@@ -24,7 +23,7 @@ from app.schemas.identity import (
     ResetPassword,
     ResetRequest,
 )
-from app.worker import send_password_reset
+from app.services.jobs import enqueue
 
 Database = Annotated[Connection, Depends(transaction, scope="function")]
 
@@ -289,22 +288,12 @@ def forgot_password(data: ResetRequest, request: Request) -> dict:
             """),
                 {"hash": digest, "user": user_id},
             )
-    if user_id:
-        link = (
-            f"{os.getenv('WEB_ORIGIN', 'http://localhost:3000')}/reset-password/{token}"
-        )
-        try:
-            send_password_reset.apply_async(
-                args=(str(user_id), digest, link),
-                argsrepr="(<redacted>)",
-                expires=3600,
-                retry=False,
+            link = f"{os.getenv('WEB_ORIGIN', 'http://localhost:3000')}/reset-password/{token}"
+            enqueue(
+                db,
+                "password_reset",
+                {"user_id": str(user_id), "digest": digest, "link": link},
             )
-        except OperationalError:
-            # Keep responses identical for associated and unassociated email addresses.
-            import logging
-
-            logging.getLogger(__name__).error("Could not queue a password reset email")
     return {
         "message": "If the account exists, a password reset email will arrive shortly."
     }

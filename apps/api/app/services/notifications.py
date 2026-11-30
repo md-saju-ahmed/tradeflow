@@ -11,6 +11,7 @@ from app.access import ActiveTenant, Permission, Role, permits
 from app.schemas.notifications import NotificationPreferences
 from app.services.identity import Database, Principal
 from app.services.inventory import Offset
+from app.services.jobs import enqueue
 from app.services.reports import BELOW_THRESHOLD, THRESHOLD_SOURCE
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,7 @@ def publish_notification(
     message: str,
     target_id: UUID | None = None,
 ) -> None:
-    db.execute(
+    statuses = db.execute(
         text("""
             INSERT INTO notifications (organization_id, recipient_id, kind, title, message, target_id, email_status)
             SELECT m.organization_id, m.user_id, :kind, :title, :message, :target,
@@ -43,6 +44,7 @@ def publish_notification(
             FROM memberships m
             JOIN users u ON u.id = m.user_id AND u.status = 'active'
             WHERE m.organization_id = :org AND m.status = 'active' AND m.role = ANY(:roles)
+            RETURNING email_status
         """),
         {
             "org": org,
@@ -53,6 +55,9 @@ def publish_notification(
             "roles": [role.value for role in Role if permits(role, PERMISSIONS[kind])],
         },
     )
+
+    if "pending" in statuses.scalars().all():
+        enqueue(db, "notifications", {})
 
 
 def evaluate_low_stock(db: Connection) -> None:
