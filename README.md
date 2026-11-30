@@ -170,11 +170,10 @@ the appropriate provider dashboard; never commit populated environment files.
 | Upstash QStash Free | Set `JOB_TRANSPORT=qstash`, token, signing keys, and `JOB_CALLBACK_ORIGIN` to the direct HTTPS Render origin. |
 | Brevo Free          | HTTPS email API. Set `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, and `MAIL_FROM` to a verified sender email address. |
 
-For one Render API instance, use this Docker command:
-
-```sh
-sh -c 'alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log'
-```
+For one Render API instance, leave Render's **Docker Command** override empty.
+The image's default command applies migrations, then starts Uvicorn on Render's
+`PORT` (or port 8000 locally). If migrations fail, the API does not start.
+Remove any previously configured Docker Command override before redeploying.
 
 Set Render's `WEB_ORIGIN` to the stable Vercel production origin and
 `SESSION_COOKIE_SECURE=true`. Browser API requests stay on Vercel's `/api/v1`

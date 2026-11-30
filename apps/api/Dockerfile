@@ -22,4 +22,4 @@ CMD ["pytest", "-q", "-p", "no:cacheprovider"]
 
 FROM base AS runtime
 USER 10001
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0"]
+CMD ["/bin/sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --no-access-log"]
