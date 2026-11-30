@@ -5,7 +5,7 @@ import os
 from datetime import date
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 from uuid import uuid4
 
@@ -223,11 +223,13 @@ def main() -> None:
     email, password = os.getenv("DEMO_EMAIL"), os.getenv("DEMO_PASSWORD")
     if not email or not password:
         raise SystemExit("Set DEMO_EMAIL and DEMO_PASSWORD (at least 12 characters).")
+    if not 12 <= len(password) <= 128:
+        raise SystemExit("DEMO_PASSWORD must contain 12 to 128 characters.")
     try:
         print(json.dumps(seed(DemoAPI(), email, password)))
     except HTTPError as exc:
         raise SystemExit(
-            f"Demo API request failed with HTTP {exc.code}: {exc.read().decode()}"
+            f"Demo API request {urlsplit(exc.url).path} failed with HTTP {exc.code}: {exc.read().decode()}"
         ) from None
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
