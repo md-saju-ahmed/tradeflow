@@ -50,9 +50,12 @@ test("workspace is fluid and header menus dismiss independently of nested select
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
   await expect(organization).toHaveAttribute("open", "");
+  await expect(popup).toBeHidden();
   await select.focus();
   await page.keyboard.press("ArrowDown");
+  await expect(popup.getByRole("option", { selected: true })).toBeFocused();
   await page.keyboard.press("End");
+  await expect(popup.getByRole("option").last()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator('input[name="organization_id"]')).toHaveValue(
     "10000000-0000-0000-0000-000000000030",
@@ -83,6 +86,8 @@ test("mobile team cards retain owner controls and use shadcn confirmations", asy
   await deactivate.click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
+  await expect(dialog).not.toHaveAttribute("data-starting-style", "");
+  await expect(dialog).toHaveCSS("opacity", "1");
   await accessible(page);
   await dialog
     .getByRole("button", { name: "Keep unchanged", exact: true })
