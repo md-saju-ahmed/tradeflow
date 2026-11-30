@@ -72,6 +72,7 @@ export function OrganizationSwitcher({
             <SelectValue />
           </SelectTrigger>
           <SelectContent
+            aria-label="Organization"
             className="organization-choice-popup"
             alignItemWithTrigger={false}
           >
