@@ -60,6 +60,7 @@ export function CatalogSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent
+        aria-label={label}
         className="catalog-select-popup"
         alignItemWithTrigger={false}
       >

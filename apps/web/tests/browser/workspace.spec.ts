@@ -37,6 +37,7 @@ test("workspace is fluid and header menus dismiss independently of nested select
   });
   await select.click();
   const popup = page.locator(".organization-choice-popup[data-open]");
+  await expect(popup.getByRole("listbox")).toHaveAccessibleName("Organization");
   await popup.hover();
   await popup.evaluate((e) => {
     e.scrollTop = 0;
@@ -60,6 +61,7 @@ test("workspace is fluid and header menus dismiss independently of nested select
   await expect(page.locator('input[name="organization_id"]')).toHaveValue(
     "10000000-0000-0000-0000-000000000030",
   );
+  await expect(page.locator(".organization-choice-popup")).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(organization).not.toHaveAttribute("open", "");
   await accessible(page);
@@ -83,6 +85,14 @@ test("mobile team cards retain owner controls and use shadcn confirmations", asy
   });
   await expect(deactivate).toBeVisible();
   await fitsViewport(page);
+  await row
+    .getByRole("combobox", { name: "Role for Alex Morgan", exact: true })
+    .click();
+  await expect(page.getByRole("listbox")).toHaveAccessibleName(
+    "Role for Alex Morgan",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toBeHidden();
   await deactivate.click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
