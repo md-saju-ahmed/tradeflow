@@ -601,6 +601,275 @@ def test_low_stock_periods_and_optional_notification_email(stock, monkeypatch) -
     assert {item["kind"] for item in inbox(seller, seller_user)["items"]} == set()
 
 
+@pytest.fixture
+def low_stock_events(stock):
+    db, values = stock
+    db.execute(
+        text(
+            "INSERT INTO memberships (id, organization_id, user_id, role) VALUES (:id, :org, :actor, 'owner')"
+        ),
+        {**values, "id": uuid4()},
+    )
+    db.execute(
+        text("UPDATE users SET low_stock_email = true WHERE id = :actor"), values
+    )
+    append(db, values, "receipt", "10", "0")
+    reports.set_stock_threshold(
+        values["warehouse"],
+        values["product"],
+        reports.ThresholdInput(threshold="5"),
+        Tenant(values["org"], Role.OWNER),
+        {"id": values["actor"]},
+        db,
+    )
+    return db, values
+
+
+def low_stock_count(db, values):
+    return db.scalar(
+        text(
+            "SELECT count(*) FROM notifications WHERE organization_id = :org AND kind = 'low_stock'"
+        ),
+        values,
+    )
+
+
+def test_stock_events_alert_without_waiting_for_maintenance(low_stock_events):
+    db, values = low_stock_events
+    owner = Tenant(values["org"], Role.OWNER)
+    actor = {"id": values["actor"]}
+    target = {"warehouse_id": values["warehouse"], "product_id": values["product"]}
+    data = adjustments.AdjustmentInput(**target, quantity_delta="-6", reason="Count")
+    key = uuid4()
+    adjustments.create_adjustment(data, owner, actor, db, key)
+    assert low_stock_count(db, values) == 1
+    adjustments.create_adjustment(data, owner, actor, db, key)
+    notifications.evaluate_low_stock(db)
+    assert low_stock_count(db, values) == 1
+    adjustments.create_adjustment(
+        adjustments.AdjustmentInput(**target, quantity_delta="6", reason="Recovery"),
+        owner,
+        actor,
+        db,
+        uuid4(),
+    )
+    customer, supplier = uuid4(), uuid4()
+    db.execute(
+        text(
+            "INSERT INTO customers (id, organization_id, name) VALUES (:id, :org, 'Customer')"
+        ),
+        {**values, "id": customer},
+    )
+    db.execute(
+        text(
+            "INSERT INTO suppliers (id, organization_id, name) VALUES (:id, :org, 'Supplier')"
+        ),
+        {**values, "id": supplier},
+    )
+
+    def sale(quantity):
+        draft = sales.SalesDraft(
+            customer_id=customer,
+            warehouse_id=values["warehouse"],
+            lines=[
+                {
+                    "product_id": values["product"],
+                    "quantity": quantity,
+                    "unit_price": "1",
+                }
+            ],
+        )
+        order = sales.create_sale(draft, owner, actor, db, uuid4())["id"]
+        sales.confirm_sale(order, owner, actor, db, uuid4())
+        return order
+
+    order = sale("6")  # Reservations reduce available stock to 4.
+    assert low_stock_count(db, values) == 2
+    line = sales.sale_detail(order, owner, db)["lines"][0]["id"]
+    fulfillment.fulfill_sale(
+        order,
+        fulfillment.FulfillmentInput(
+            lines=[{"line_id": line, "fulfilled_quantity": "2"}]
+        ),
+        owner,
+        actor,
+        db,
+        uuid4(),
+    )
+    assert (
+        low_stock_count(db, values) == 2
+    )  # Fulfillment leaves availability unchanged.
+    fulfillment.cancel_sale(
+        order, owner, actor, db, uuid4()
+    )  # Available recovers to 8.
+    sale("4")
+    assert low_stock_count(db, values) == 3
+    purchase = purchases.create_purchase(
+        purchases.PurchaseDraft(
+            supplier_id=supplier,
+            warehouse_id=values["warehouse"],
+            lines=[
+                {"product_id": values["product"], "quantity": "2", "unit_cost": "1"}
+            ],
+        ),
+        owner,
+        actor,
+        db,
+        uuid4(),
+    )["id"]
+    for action in ("submit", "approve"):
+        purchases.transition_purchase(purchase, action, owner, actor, db, uuid4())
+    line = purchases.purchase_detail(purchase, owner, db)["lines"][0]["id"]
+    receipts.receive_purchase(
+        purchase,
+        receipts.ReceiptInput(lines=[{"line_id": line, "accepted_quantity": "2"}]),
+        owner,
+        actor,
+        db,
+        uuid4(),
+    )  # Available recovers to 6.
+    sale("3")
+    assert low_stock_count(db, values) == 4
+    assert reconcile_inventory(db, values["org"]) == []
+
+
+def test_transfer_events_check_both_warehouses(low_stock_events):
+    db, values = low_stock_events
+    owner = Tenant(values["org"], Role.OWNER)
+    actor = {"id": values["actor"]}
+    destination = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO warehouses (id, organization_id, name, code) VALUES (:id, :org, 'Destination', 'DEST')"
+        ),
+        {**values, "id": destination},
+    )
+    reports.set_stock_threshold(
+        destination,
+        values["product"],
+        reports.ThresholdInput(threshold="5"),
+        owner,
+        actor,
+        db,
+    )
+    assert low_stock_count(db, values) == 1  # A missing balance counts as zero.
+
+    def transfer(source, target, quantity):
+        transfers.create_transfer(
+            transfers.TransferInput(
+                source_warehouse_id=source,
+                destination_warehouse_id=target,
+                product_id=values["product"],
+                quantity=quantity,
+            ),
+            owner,
+            actor,
+            db,
+            uuid4(),
+        )
+
+    transfer(values["warehouse"], destination, "2")
+    assert low_stock_count(db, values) == 1
+    transfer(values["warehouse"], destination, "5")
+    assert low_stock_count(db, values) == 2  # Source shortage, destination recovery.
+    transfer(destination, values["warehouse"], "6")
+    assert low_stock_count(db, values) == 3
+    transfer(values["warehouse"], destination, "5")
+    assert low_stock_count(db, values) == 4
+    assert reconcile_inventory(db, values["org"]) == []
+
+
+def test_threshold_events_and_alerts_roll_back_atomically(low_stock_events):
+    db, values = low_stock_events
+    owner = Tenant(values["org"], Role.OWNER)
+    actor = {"id": values["actor"]}
+    for threshold, count in (
+        ("12", 1),
+        ("15", 1),
+        ("8", 1),
+        ("12", 2),
+        ("12", 2),
+        ("8", 2),
+    ):
+        reports.set_stock_threshold(
+            values["warehouse"],
+            values["product"],
+            reports.ThresholdInput(threshold=threshold),
+            owner,
+            actor,
+            db,
+        )
+        assert low_stock_count(db, values) == count
+    jobs_before = db.scalar(text("SELECT count(*) FROM background_jobs"))
+    with pytest.raises(RuntimeError, match="Rollback"), db.begin_nested():
+        adjustments.create_adjustment(
+            adjustments.AdjustmentInput(
+                warehouse_id=values["warehouse"],
+                product_id=values["product"],
+                quantity_delta="-4",
+                reason="Rolled back",
+            ),
+            owner,
+            actor,
+            db,
+            uuid4(),
+        )
+        assert low_stock_count(db, values) == 3
+        assert (
+            db.scalar(text("SELECT count(*) FROM background_jobs")) == jobs_before + 1
+        )
+        raise RuntimeError("Rollback")
+    assert low_stock_count(db, values) == 2
+    assert db.scalar(text("SELECT count(*) FROM background_jobs")) == jobs_before
+    assert (
+        db.execute(
+            text("SELECT alerted FROM stock_thresholds WHERE organization_id = :org"),
+            values,
+        ).scalar_one()
+        is False
+    )
+    assert reconcile_inventory(db, values["org"]) == []
+
+
+def test_stock_event_checks_only_affected_products(low_stock_events):
+    db, values = low_stock_events
+    other = uuid4()
+    db.execute(
+        text(
+            "INSERT INTO products (id, organization_id, name, sku, unit_id, cost_price, selling_price) VALUES (:other, :org, 'Unrelated', 'OTHER', :unit, 0, 0)"
+        ),
+        {**values, "other": other},
+    )
+    db.execute(
+        text(
+            "INSERT INTO stock_thresholds (id, organization_id, warehouse_id, product_id, threshold) VALUES (:id, :org, :warehouse, :other, 5)"
+        ),
+        {**values, "id": uuid4(), "other": other},
+    )
+    adjustments.create_adjustment(
+        adjustments.AdjustmentInput(
+            warehouse_id=values["warehouse"],
+            product_id=values["product"],
+            quantity_delta="-6",
+            reason="Count",
+        ),
+        Tenant(values["org"], Role.OWNER),
+        {"id": values["actor"]},
+        db,
+        uuid4(),
+    )
+    assert low_stock_count(db, values) == 1
+    assert (
+        db.scalar(
+            text(
+                "SELECT alerted FROM stock_thresholds WHERE organization_id = :org AND product_id = :other"
+            ),
+            {**values, "other": other},
+        )
+        is False
+    )
+
+
 @pytest.mark.parametrize("order_kind", ["purchase", "sale"])
 def test_organization_profile_locks_currency_on_first_draft(stock, order_kind) -> None:
     db, values = stock

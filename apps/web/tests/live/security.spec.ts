@@ -289,6 +289,83 @@ test("foreign catalog, orders, invoices, notifications, audit records and export
   }
 });
 
+test("stock changes create one immediate alert per shortage", async ({
+  playwright,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL!).origin;
+  const owner = await playwright.request.newContext({ baseURL });
+  const headers = { Origin: origin };
+  try {
+    await account(owner, origin, `stock-events-${randomUUID()}@example.com`);
+    const post = async (
+      path: string,
+      data: Record<string, unknown>,
+      key = randomUUID(),
+    ) => {
+      const response = await owner.post("/api/v1" + path, {
+        headers: { ...headers, "Idempotency-Key": key },
+        data,
+      });
+      expect(response.status(), await response.text()).toBe(201);
+      return response.json();
+    };
+    const unit = await post("/catalog/units", { name: "Each" });
+    const warehouse = await post("/warehouses", {
+      name: "Stock events",
+      code: "EVENTS",
+    });
+    const product = await post("/products", {
+      name: "Event product",
+      sku: "EVENT",
+      unit_id: unit.id,
+      cost_price: "1",
+      selling_price: "2",
+    });
+    const adjust = (quantity_delta: string, key = randomUUID()) =>
+      post(
+        "/inventory/adjustments",
+        {
+          warehouse_id: warehouse.id,
+          product_id: product.id,
+          quantity_delta,
+          reason: "Event check",
+        },
+        key,
+      );
+    const alerts = async () => {
+      const response = await owner.get("/api/v1/notifications?kind=low_stock");
+      expect(response.status()).toBe(200);
+      return (await response.json()).items;
+    };
+    await adjust("10");
+    const threshold = await owner.put(
+      `/api/v1/warehouses/${warehouse.id}/stock-thresholds/${product.id}`,
+      {
+        headers,
+        data: { threshold: "5" },
+      },
+    );
+    expect(threshold.status()).toBe(204);
+    expect(await alerts()).toHaveLength(0);
+    const key = randomUUID();
+    await adjust("-6", key);
+    expect(await alerts()).toHaveLength(1);
+    await adjust("-6", key);
+    expect(await alerts()).toHaveLength(1);
+    await adjust("6");
+    await adjust("-6");
+    expect(await alerts()).toHaveLength(2);
+    // Email is off by default. In-app alerts still arrive.
+    const preferences = await owner.get(
+      "/api/v1/auth/notification-preferences",
+    );
+    expect((await preferences.json()).low_stock_email).toBe(false);
+  } finally {
+    await owner.dispose();
+  }
+});
+
 test("worker-delivered invitations and password resets are single use and enforce staff permissions", async ({
   playwright,
   baseURL,

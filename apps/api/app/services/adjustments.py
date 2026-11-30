@@ -10,6 +10,7 @@ from app.audit import record_audit
 from app.idempotency import claim_request
 from app.schemas.adjustments import AdjustmentInput
 from app.services.identity import Database, Principal
+from app.services.notifications import evaluate_low_stock
 
 
 def create_adjustment(
@@ -89,4 +90,5 @@ def create_adjustment(
             "quantity_delta": str(data.quantity_delta),
         },
     )
+    evaluate_low_stock(db, tenant.organization_id, data.warehouse_id, [data.product_id])
     return {"id": result_id}
