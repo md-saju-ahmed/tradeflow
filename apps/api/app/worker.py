@@ -1,7 +1,9 @@
+import json
 import os
 import smtplib
 import ssl
 from email.message import EmailMessage
+from urllib.request import Request, urlopen
 from uuid import UUID
 
 from sqlalchemy import text
@@ -75,6 +77,12 @@ def send_invitation(invitation_id: str, link: str) -> None:
 
 
 def send_email(recipient: str, subject: str, body: str) -> None:
+    transport = os.getenv("MAIL_TRANSPORT", "smtp")
+    if transport == "brevo":
+        send_brevo_email(recipient, subject, body)
+        return
+    if transport != "smtp":
+        raise ValueError("MAIL_TRANSPORT must be smtp or brevo.")
     message = EmailMessage()
     message["From"] = os.getenv("MAIL_FROM", "no-reply@tradeflow.test")
     message["To"] = recipient
@@ -98,3 +106,34 @@ def send_email(recipient: str, subject: str, body: str) -> None:
         if username:
             smtp.login(username, os.environ["SMTP_PASSWORD"])
         smtp.send_message(message)
+
+
+def send_brevo_email(recipient: str, subject: str, body: str) -> None:
+    key = os.getenv("BREVO_API_KEY")
+    sender = os.getenv("MAIL_FROM")
+    if not key or not sender:
+        raise OSError("Brevo requires BREVO_API_KEY and MAIL_FROM.")
+    request = Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(
+            {
+                "sender": {"email": sender, "name": "TradeFlow"},
+                "to": [{"email": recipient}],
+                "subject": subject,
+                "textContent": body,
+            }
+        ).encode(),
+        method="POST",
+        headers={
+            "api-key": key,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+    )
+    try:
+        with urlopen(request, timeout=10) as response:
+            if response.status != 201:
+                raise OSError("Email was not accepted.")
+    except OSError:
+        # Preserve job/notification retries without exposing provider data or links.
+        raise OSError("Brevo email delivery failed.") from None

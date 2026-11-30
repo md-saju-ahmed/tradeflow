@@ -4,6 +4,8 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from threading import Event
+from unittest.mock import MagicMock
+from urllib.error import HTTPError
 from uuid import uuid4
 
 import jwt
@@ -27,9 +29,9 @@ def durable(monkeypatch):
     monkeypatch.setenv("JOB_ENCRYPTION_KEY", Fernet.generate_key().decode())
     identifiers = []
 
-    def add(payload=None, lifetime=3600):
+    def add(payload=None, lifetime=3600, kind="exports"):
         with database.begin() as db:
-            identifier = jobs.enqueue(db, "exports", payload or {}, lifetime)
+            identifier = jobs.enqueue(db, kind, payload or {}, lifetime)
         identifiers.append(identifier)
         return identifier
 
@@ -40,6 +42,119 @@ def durable(monkeypatch):
             {"ids": identifiers},
         )
     database.dispose()
+
+
+@pytest.fixture
+def email_job(durable, monkeypatch):
+    database, add = durable
+    user, org, invitation = uuid4(), uuid4(), uuid4()
+    digest = str(uuid4())
+    params = {
+        "user": user,
+        "org": org,
+        "invitation": invitation,
+        "digest": digest,
+        "email": f"{user}@example.com",
+    }
+    with database.begin() as db:
+        for query in (
+            "INSERT INTO users (id, name, email, password_hash) VALUES (:user, 'Mail tester', :email, 'fixture')",
+            "INSERT INTO organizations (id, name, currency) VALUES (:org, 'Mail fixture', 'USD')",
+            "INSERT INTO invitations (id, organization_id, email, role, token_hash, expires_at) VALUES (:invitation, :org, :email, 'sales_staff', :digest, now() + interval '7 days')",
+            "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES (:user, :digest, now() + interval '1 hour')",
+        ):
+            db.execute(text(query), params)
+    monkeypatch.setattr(worker, "engine", lambda: database)
+    monkeypatch.setenv("MAIL_TRANSPORT", "brevo")
+    monkeypatch.setenv("BREVO_API_KEY", "private-provider-key")
+    monkeypatch.setenv("MAIL_FROM", "sender@example.com")
+    delivery = MagicMock()
+    delivery.return_value.__enter__.return_value.status = 201
+    monkeypatch.setattr(worker, "urlopen", delivery)
+
+    def enqueue(kind):
+        payload = {"link": "https://app.example.com/private-action-token"}
+        if kind == "invitation":
+            payload["invitation_id"] = str(invitation)
+        else:
+            payload.update(user_id=str(user), digest=digest)
+        return add(payload, kind=kind)
+
+    yield database, enqueue, delivery, params
+    with database.begin() as db:
+        db.execute(text("DELETE FROM invitations WHERE id = :invitation"), params)
+        db.execute(text("DELETE FROM organizations WHERE id = :org"), params)
+        db.execute(text("DELETE FROM users WHERE id = :user"), params)
+
+
+@pytest.mark.parametrize("kind", ["invitation", "password_reset"])
+def test_brevo_email_job_retries_then_completes_once(email_job, kind, caplog):
+    database, enqueue, delivery, _ = email_job
+    identifier = enqueue(kind)
+    delivery.side_effect = HTTPError(
+        "https://api.brevo.com/v3/smtp/email", 429, "private-provider-details", {}, None
+    )
+    assert not jobs.execute(identifier)
+    with database.begin() as db:
+        row = db.execute(
+            text(
+                "SELECT status, attempts, payload FROM background_jobs WHERE id = :id"
+            ),
+            {"id": identifier},
+        ).one()
+        assert row.status == "pending" and row.attempts == 1 and row.payload
+        db.execute(
+            text("UPDATE background_jobs SET available_at = now() WHERE id = :id"),
+            {"id": identifier},
+        )
+    delivery.side_effect = None
+    assert jobs.execute(identifier)
+    assert jobs.execute(identifier)
+    assert delivery.call_count == 2
+    with database.connect() as db:
+        assert db.execute(
+            text(
+                "SELECT status, attempts, payload FROM background_jobs WHERE id = :id"
+            ),
+            {"id": identifier},
+        ).one() == ("completed", 2, None)
+    assert "private-" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "kind, query",
+    [
+        (
+            "invitation",
+            "UPDATE invitations SET expires_at = now() - interval '1 second' WHERE id = :invitation",
+        ),
+        (
+            "invitation",
+            "UPDATE invitations SET accepted_at = now() WHERE id = :invitation",
+        ),
+        (
+            "invitation",
+            "UPDATE invitations SET revoked_at = now() WHERE id = :invitation",
+        ),
+        ("invitation", "UPDATE organizations SET status = 'inactive' WHERE id = :org"),
+        (
+            "password_reset",
+            "UPDATE password_reset_tokens SET expires_at = now() - interval '1 second' WHERE token_hash = :digest",
+        ),
+        (
+            "password_reset",
+            "UPDATE password_reset_tokens SET used_at = now() WHERE token_hash = :digest",
+        ),
+        ("password_reset", "UPDATE users SET status = 'inactive' WHERE id = :user"),
+    ],
+)
+def test_ineligible_email_jobs_never_contact_brevo(email_job, kind, query):
+    database, enqueue, delivery, params = email_job
+    identifier = enqueue(kind)
+    with database.begin() as db:
+        db.execute(text(query), params)
+    assert jobs.execute(identifier)
+    delivery.assert_not_called()
 
 
 def test_job_is_atomic_and_private(durable):
