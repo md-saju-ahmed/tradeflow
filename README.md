@@ -128,8 +128,8 @@ generated results, screenshots, and traces stay ignored; test source stays in Gi
 
 ## Deployment
 
-**Status:** the job migration passes 47 API/database tests and 5 live workflows.
-Production HTTPS email, event-driven low-stock checks, GitHub Actions, and hosted
+**Status:** durable jobs and Brevo HTTPS email are implemented; real-provider
+email delivery, event-driven low-stock checks, GitHub Actions, and hosted
 verification remain pending. Free tiers have usage limits and cold-start delays.
 
 Use the root `.env.example` as the configuration reference. Set secrets only in
@@ -142,6 +142,7 @@ the appropriate provider dashboard; never commit populated environment files.
 | Neon Free           | Direct PostgreSQL URL with `postgresql+psycopg://` and the original SSL parameters.                           |
 | Upstash Redis Free  | TLS `rediss://` URL for `REDIS_URL`.                                                                          |
 | Upstash QStash Free | Set `JOB_TRANSPORT=qstash`, token, signing keys, and `JOB_CALLBACK_ORIGIN` to the direct HTTPS Render origin. |
+| Brevo Free          | HTTPS email API. Set `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, and `MAIL_FROM` to a verified sender email address. |
 
 For one Render API instance, use this Docker command:
 
@@ -164,6 +165,49 @@ Create one signed QStash POST schedule for
 `*/15 * * * *` (UTC). This handles recovery, cleanup, and current periodic stock
 checks. Include scheduled deliveries and retries in the free message budget.
 Local development uses the Compose job runner and Mailpit instead.
+
+### Email on the free deployment
+
+Use Brevo's HTTPS API on Render Free, which blocks standard SMTP ports.
+The [Brevo Free plan](https://help.brevo.com/hc/en-us/articles/208589409-About-Brevo-s-pricing-plans)
+includes transactional email and 300 sends per day, with no credit card required.
+Remain on Free; do not activate paid trials, add-ons, extra credits, or usage billing.
+All account email shares the daily quota; unused sends do not carry over.
+
+1. Create a Brevo Free account and confirm transactional sending is active.
+   If activation is pending, request it through Brevo support; see
+   [transactional activation](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP).
+2. [Add a sender](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email)
+   named TradeFlow using an email inbox you control, and enter its verification code.
+   No domain purchase is part of this setup. Brevo documents a
+   [temporary replacement address for free mailbox senders](https://help.brevo.com/hc/en-us/articles/14925263522578-Comply-with-Gmail-Yahoo-and-Microsoft-s-requirements-for-email-senders),
+   including transactional email. This is a stopgap, not a guarantee of approval
+   or inbox delivery; recipients may see a Brevo address. If your account requires
+   a custom domain or paid plan, stop and leave hosted email unverified.
+3. Generate a Brevo API key (not an SMTP password). In Render's environment,
+   set `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, and `MAIL_FROM` to the exact verified
+   bare email address. Keep the key private. No SMTP variables are needed.
+4. After deployment, send an invitation to a consenting test recipient and request
+   a password reset. Check Brevo's transactional logs and the recipient's inbox/spam
+   folder, then verify each link works once and reset revokes existing sessions.
+   Test optional notification email with preferences enabled and disabled.
+
+Mail is sent as plain text through the
+[transactional endpoint](https://developers.brevo.com/reference/send-transac-email).
+API acceptance does not confirm inbox delivery. Provider failures use existing
+bounded job/notification retries without logging credentials, response bodies,
+or private links. A timeout after provider acceptance can still produce duplicate
+email on retry; exactly-once external delivery is not guaranteed. Quota failures
+can exhaust retries, so keep demo usage below the free allowance and inspect failures.
+Resend requires a verified domain to send beyond its
+[own-account testing restriction](https://resend.com/docs/api-reference/errors),
+so it is not used for this no-domain-purchase setup.
+
+Local Compose explicitly uses `MAIL_TRANSPORT=smtp` and Mailpit for the API and
+worker. Keep local `.env` intact; production settings belong in Render's dashboard.
+Real Brevo sender approval and inbox delivery remain unverified until the hosted checks pass.
+
+### Hosted verification
 
 Before deploying, back up Neon and verify restoration to a separate branch.
 Test hosted authentication, tenant isolation, the walkthrough, real email,

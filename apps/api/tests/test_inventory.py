@@ -3,6 +3,7 @@ import os
 from datetime import date
 from decimal import Decimal
 from io import BytesIO, StringIO
+from urllib.error import HTTPError
 from uuid import uuid4
 
 import pytest
@@ -26,6 +27,7 @@ from app import (
     reports,
     sales,
     transfers,
+    worker,
 )
 from app.access import Role, Tenant
 from app.inventory import reconcile_inventory
@@ -474,7 +476,7 @@ def test_private_report_export_lifecycle_and_expiry(stock, monkeypatch) -> None:
     assert removed.value.status_code == 404
 
 
-def test_low_stock_periods_and_optional_notification_email(stock) -> None:
+def test_low_stock_periods_and_optional_notification_email(stock, monkeypatch) -> None:
     db, values = stock
     org = values["org"]
     owner = Tenant(org, Role.OWNER)
@@ -570,10 +572,17 @@ def test_low_stock_periods_and_optional_notification_email(stock) -> None:
         db, org, "purchase", "Purchase order approved", "Ready for receiving."
     )
 
-    def unavailable(*_):
-        raise OSError("SMTP temporarily unavailable")
+    monkeypatch.setenv("MAIL_TRANSPORT", "brevo")
+    monkeypatch.setenv("BREVO_API_KEY", "private-provider-key")
+    monkeypatch.setenv("MAIL_FROM", "sender@example.com")
 
-    notifications.send_pending_notification(db, unavailable)
+    def unavailable(*args, **kwargs):
+        raise HTTPError(
+            "https://api.brevo.com/v3/smtp/email", 503, "Unavailable", {}, None
+        )
+
+    monkeypatch.setattr(worker, "urlopen", unavailable)
+    notifications.send_pending_notification(db, worker.send_email)
     params = {"org": org, "user": actor["id"]}
     lookup = text("""
         SELECT email_status, email_attempts FROM notifications
