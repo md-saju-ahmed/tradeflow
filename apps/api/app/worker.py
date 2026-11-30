@@ -1,44 +1,14 @@
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
-from typing import Any
 from uuid import UUID
 
-from celery import Celery
 from sqlalchemy import text
 
 from app.db import engine
 
-celery = Celery("tradeflow", broker=os.getenv("REDIS_URL"))
-celery.conf.update(
-    task_ignore_result=True,
-    task_default_queue="tradeflow",
-    beat_schedule={
-        "process-report-exports": {
-            "task": "app.worker.process_report_exports",
-            "schedule": 5.0,
-            "options": {"expires": 10},
-        },
-        "cleanup-expired-records": {
-            "task": "app.worker.cleanup_expired_records",
-            "schedule": 60.0,
-            "options": {"expires": 60},
-        },
-        "evaluate-low-stock": {
-            "task": "app.worker.check_low_stock",
-            "schedule": 15.0,
-            "options": {"expires": 15},
-        },
-        "send-operational-email": {
-            "task": "app.worker.process_notification_email",
-            "schedule": 5.0,
-            "options": {"expires": 10},
-        },
-    },
-)
 
-
-@celery.task(time_limit=40)
 def check_low_stock() -> None:
     from app.notifications import evaluate_low_stock
 
@@ -46,7 +16,6 @@ def check_low_stock() -> None:
         evaluate_low_stock(db)
 
 
-@celery.task(time_limit=20)
 def process_notification_email() -> None:
     from app.notifications import send_pending_notification
 
@@ -54,7 +23,6 @@ def process_notification_email() -> None:
         send_pending_notification(db, send_email)
 
 
-@celery.task(time_limit=40)
 def process_report_exports() -> None:
     from app.report_exports import process_export
 
@@ -62,7 +30,6 @@ def process_report_exports() -> None:
         process_export(db)
 
 
-@celery.task(time_limit=40)
 def cleanup_expired_records() -> None:
     from app.report_exports import delete_expired
 
@@ -70,8 +37,7 @@ def cleanup_expired_records() -> None:
         delete_expired(db)
 
 
-@celery.task(bind=True, max_retries=3, ignore_result=True)
-def send_password_reset(self: Any, user_id: str, digest: str, link: str) -> None:
+def send_password_reset(user_id: str, digest: str, link: str) -> None:
     with engine().connect() as db:
         recipient = db.execute(
             text("""
@@ -83,16 +49,14 @@ def send_password_reset(self: Any, user_id: str, digest: str, link: str) -> None
         ).scalar_one_or_none()
     if recipient is None:
         return
-    deliver(
-        self,
+    send_email(
         recipient,
         "Reset your TradeFlow password",
         f"Set a new password within one hour:\n{link}",
     )
 
 
-@celery.task(bind=True, max_retries=3, ignore_result=True)
-def send_invitation(self: Any, invitation_id: str, link: str) -> None:
+def send_invitation(invitation_id: str, link: str) -> None:
     with engine().connect() as db:
         recipient = db.execute(
             text("""
@@ -103,8 +67,7 @@ def send_invitation(self: Any, invitation_id: str, link: str) -> None:
             {"id": UUID(invitation_id)},
         ).scalar_one_or_none()
     if recipient:
-        deliver(
-            self,
+        send_email(
             recipient,
             "Join your team on TradeFlow",
             f"Accept your invitation within seven days:\n{link}",
@@ -117,16 +80,21 @@ def send_email(recipient: str, subject: str, body: str) -> None:
     message["To"] = recipient
     message["Subject"] = subject
     message.set_content(body)
-    with smtplib.SMTP(
-        os.environ["SMTP_HOST"], int(os.getenv("SMTP_PORT", "1025")), timeout=5
+    use_ssl = os.getenv("SMTP_SSL", "false").lower() == "true"
+    use_starttls = os.getenv("SMTP_STARTTLS", "false").lower() == "true"
+    if use_ssl and use_starttls:
+        raise ValueError("Choose either SMTP_SSL or SMTP_STARTTLS.")
+    connection = smtplib.SMTP_SSL if use_ssl else smtplib.SMTP
+    options = {"context": ssl.create_default_context()} if use_ssl else {}
+    with connection(
+        os.environ["SMTP_HOST"],
+        int(os.getenv("SMTP_PORT", "465" if use_ssl else "1025")),
+        timeout=10,
+        **options,
     ) as smtp:
+        if use_starttls:
+            smtp.starttls(context=ssl.create_default_context())
+        username = os.getenv("SMTP_USERNAME")
+        if username:
+            smtp.login(username, os.environ["SMTP_PASSWORD"])
         smtp.send_message(message)
-
-
-def deliver(task: Any, recipient: str, subject: str, body: str) -> None:
-    try:
-        send_email(recipient, subject, body)
-    except (OSError, smtplib.SMTPException):
-        if task.request.retries >= task.max_retries:
-            raise RuntimeError("Could not deliver a TradeFlow email") from None
-        raise task.retry(countdown=2**task.request.retries) from None

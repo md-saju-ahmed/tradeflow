@@ -1,173 +1,173 @@
-# TradeFlow — Inventory & Operations Platform
+# TradeFlow
 
-> A multi-tenant inventory, procurement, and order-management SaaS for small wholesalers, distributors, and retailers.
-
-TradeFlow tracks the workflow from purchase approval and warehouse receipt
-through stock reservation, fulfillment, invoicing, and manual payment
-recording. Inventory movements preserve a history of each stock change.
+Inventory and order management for small wholesalers, distributors, and retailers.
+Track purchases, warehouse stock, sales, fulfillment, invoices, and payments
+across isolated organizations.
 
 ## Features
 
-- Organizations, fixed roles, team invitations, and organization switching.
-- Products, categories, units, customers, suppliers, and warehouses.
-- Stock adjustments, warehouse transfers, and an append-only inventory ledger.
-- Purchase approval and partial/full receiving.
-- Sales reservation, partial/full fulfillment, and cancellation.
-- Invoice PDFs, manual payments, reports, and background CSV exports.
-- Operational notifications, audit history, and account/organization settings.
+- Organizations, role-based permissions, team invitations, and audit history
+- Products, customers, suppliers, and warehouses
+- Stock adjustments, transfers, reservations, and an append-only inventory ledger
+- Purchase approvals, partial receipts, sales fulfillment, and cancellation
+- Invoice PDFs, manual payments, reports, and CSV exports
+- Operational notifications and account/organization settings
 
-## Run locally
+## Stack
 
-Install Docker Desktop with Docker Compose. Run these commands from the
-repository root:
+Next.js, TypeScript, Tailwind CSS, and shadcn/ui on the frontend; FastAPI,
+SQLAlchemy, and PostgreSQL on the backend. Redis provides authentication rate
+limiting. PostgreSQL stores durable jobs; QStash delivers and schedules them.
+
+```text
+apps/web/              Frontend routes, feature components, and browser tests
+apps/api/app/          API routes, schemas, services, and job processing
+apps/api/migrations/   Database migrations
+apps/api/tests/        API, database, and load tests
+compose.yaml          Local application and optional load tests
+compose.test.yaml     Isolated API test environment
+```
+
+## Local setup
+
+Requires Docker with Docker Compose. From the repository root:
 
 ```powershell
 Copy-Item .env.example .env
 docker compose up -d --build
-docker compose ps
 ```
 
-On macOS/Linux, use `cp .env.example .env` for the first command. Keep an
-existing `.env` if you have already configured the project. The API applies
-versioned migrations when it starts. Initial image builds can take several minutes.
+Keep an existing `.env` instead of overwriting it. On macOS/Linux, use
+`cp .env.example .env`. Migrations run automatically when the API starts.
 
-| Service                 | Local address                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| Web application         | [localhost:3000](http://localhost:3000)                                         |
-| API explorer            | [localhost:8000/docs](http://localhost:8000/docs)                               |
-| API readiness           | [localhost:8000/api/v1/health/ready](http://localhost:8000/api/v1/health/ready) |
-| Development email inbox | [localhost:8025](http://localhost:8025)                                         |
+| Service           | Address                                           |
+| ----------------- | ------------------------------------------------- |
+| Application       | [localhost:3000](http://localhost:3000)           |
+| API documentation | [localhost:8000/docs](http://localhost:8000/docs) |
+| Email inbox       | [localhost:8025](http://localhost:8025)           |
 
-Register an account and create an organization to become its Owner. There
-are no built-in credentials or automatically seeded business records.
-Invitations and password-reset emails arrive in the local email inbox.
+Register and create an organization to become its Owner. There are no default
+login credentials. Mailpit captures local invitations and password-reset emails.
 
-Use `docker compose stop` to stop services while keeping data. Start them
-again with `docker compose up -d`. PostgreSQL data persists in a named volume.
+Use `docker compose stop` to stop the app while preserving data. Inspect problems
+with `docker compose logs --tail=100 web api worker`. Open the app at the exact
+`WEB_ORIGIN` in `.env`; change `API_PORT` if port 8000 is occupied.
 
-### Environment
+### Sample data
 
-| Variable            | Purpose                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD` | Local PostgreSQL password. Use URL-safe characters with the Compose connection URL.                 |
-| `API_PORT`          | Host API port; defaults to `8000`.                                                                  |
-| `WEB_ORIGIN`        | Browser origin; defaults to `http://localhost:3000` and must match the origin used to open the app. |
-
-The web container connects to `http://api:8000`; API requests from the browser
-use the web application's same-origin `/api/v1` proxy. PostgreSQL and Redis
-are internal Compose services. The worker sends mail through Mailpit and
-Celery Beat schedules alerts and cleanup. This configuration is for local
-development; a public deployment needs HTTPS, secure session cookies,
-separate secrets, backups, and a real email provider.
-
-### Troubleshooting
-
-- Inspect failures with `docker compose logs --tail=100 web api worker`.
-- If port 8000 is occupied, set `API_PORT` in `.env`; the internal web-to-API address stays unchanged.
-- If a request reports an origin error, open the exact address in `WEB_ORIGIN`.
-- For missing emails, check Mailpit and the worker logs. Links expire and cannot be reused after acceptance or reset.
-- Rebuild changed services with `docker compose up -d --build`.
-
-## Product walkthrough
-
-1. Register, create an organization in USD, and open the dashboard.
-2. Create a unit such as **Each**, a product with a unique SKU, a supplier,
-   a customer, and a warehouse.
-3. Create a purchase order for **10 units at USD 5**. Submit it for approval,
-   approve it, and receive the goods. Inventory should show 10 on hand.
-4. Create and confirm a sales order for **4 units at USD 10** from the same
-   warehouse. Inventory should show 10 on hand, 4 reserved, and 6 available.
-5. Fulfill all 4 units. Inventory should show 6 on hand, 0 reserved, and 6 available.
-6. Issue the invoice, download its PDF, and record a manual payment of USD 40.
-   The invoice should become Paid. Review reports and audit history.
-7. Invite another user, open the invitation from Mailpit, and verify the
-   permitted actions for their role. Try a password reset through the same inbox.
-
-Inventory operations support partial batches. Critical writes use idempotency
-keys so retrying the same request does not duplicate business effects.
-
-## Project structure
-
-```text
-apps/web/
-  src/app/             Next.js routes, layouts, loading boundaries, page styles
-  src/components/
-    auth/              Authentication forms and layout
-    landing/           Public page sections, previews, and section styles
-    products/, team/   Feature components (other domains follow the same pattern)
-    shared/            Workspace shell, permission states, selectors, skeletons
-    ui/                shadcn/ui primitives
-  src/lib/             Typed data shapes and server/client helpers
-  tests/browser/       Deterministic browser and accessibility regressions
-  tests/fixtures/      Isolated HTTP fixtures for the browser suite
-  tests/live/          Real API/database browser workflows
-apps/api/
-  app/*.py             HTTP route adapters and shared infrastructure
-  app/schemas/         Pydantic request/response schemas by domain
-  app/services/        Domain operations, tenant-scoped queries, transactions
-  migrations/          Versioned PostgreSQL migrations
-  tests/               API and PostgreSQL integration tests
-compose.yaml           Local application stack
-compose.test.yaml      Isolated API test stack
-```
-
-The backend is a modular monolith. PostgreSQL owns business state; Redis
-serves background jobs and rate limiting. Permission checks, tenant scoping,
-validation, audit records, and inventory consistency are enforced server-side.
-Route adapters retain the HTTP contract while services own operations.
-
-## Checks and tests
-
-For frontend development, install Node.js 24 and run from `apps/web`:
+Set `DEMO_EMAIL` and `DEMO_PASSWORD` in `.env`; use a private password of at least
+12 characters. In PowerShell, load the values and run the seed:
 
 ```powershell
+Get-Content .env | ForEach-Object {
+  $pair = $_ -split '=', 2
+  if ($pair.Count -eq 2 -and -not $pair[0].StartsWith('#')) {
+    [Environment]::SetEnvironmentVariable($pair[0], $pair[1], 'Process')
+  }
+}
+docker compose exec -T -e DEMO_EMAIL -e DEMO_PASSWORD api python -m app.seed_demo
+```
+
+The seed creates a labeled USD demo organization with products, contacts,
+warehouses, orders, invoices, and payments. Completed seeds can be rerun without
+duplicating records; interrupted seeds require inspection before retrying.
+
+## Walkthrough
+
+1. Create a unit, product, supplier, customer, and warehouse.
+2. Purchase 10 units at USD 5, approve the order, and receive the goods.
+3. Confirm a sales order for 4 units at USD 10, then fulfill it.
+4. Issue the USD 40 invoice, download its PDF, and record payment.
+5. Verify 6 units remain on hand, none are reserved, and the invoice is Paid.
+
+## Development and tests
+
+Frontend checks require Node.js 24. Run from `apps/web`:
+
+```sh
 npm ci
 npm run format:check
 npm run lint
 npm run typecheck
 npm run build
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run test:e2e
-```
-
-The browser suite starts its own production web server and fixture API on
-ports 3100 and 8109. It checks forms, permissions, responsive layouts, menus,
-dropdown scrolling/keyboard behavior, loading skeletons, and WCAG A/AA rules
-with axe. Its HTTP fixtures do not write to the application database.
-
-To exercise the running Docker application with real persistence:
-
-```powershell
 npm run test:e2e:live
 ```
 
-Run live tests against a disposable local instance. They create uniquely named
-accounts and organizations and leave those records available for inspection.
-They cover registration/onboarding, purchase-to-invoice processing, stock
-reconciliation, and cross-organization access denial. `E2E_BASE_URL` can select
-another local test instance; it defaults to `http://localhost:3000`.
+Browser regressions use isolated fixtures. Live tests use the running app at
+`localhost:3000` and create sample records; use a disposable instance.
 
-Run the full API suite from the repository root:
+Run all API/database tests from the repository root:
 
-```powershell
+```sh
 docker compose -f compose.test.yaml -p tradeflow-test up --build --abort-on-container-exit --exit-code-from api-tests
 docker compose -f compose.test.yaml -p tradeflow-test down -v
 ```
 
-This creates a separate PostgreSQL/Redis environment, applies migrations,
-and runs all API tests. The cleanup command removes only that test stack's
-containers and volumes. Plain local Pytest runs skip database tests unless
-`INVENTORY_TEST_DATABASE_URL` points to a migrated PostgreSQL test database.
+For Python development, use Python 3.13 and uv from `apps/api`:
 
-For local Python work, install Python 3.13 and uv, then run from `apps/api`:
-
-```powershell
+```sh
 uv sync --locked
 uv run black --check .
 uv run ruff check .
 uv run pytest -q
 ```
 
-Automated accessibility checks supplement manual keyboard and screen-reader
-review. Performance/load testing and public demo deployment remain separate
-release work; this repository does not yet establish a production performance baseline.
+Local Pytest skips database tests unless `INVENTORY_TEST_DATABASE_URL` points to
+a migrated test database. For load tests against the seeded local app:
+
+```powershell
+New-Item -ItemType Directory -Force test-results/load
+docker compose --profile load run --rm --no-deps k6
+docker compose --profile load run --rm --no-deps k6 run /scripts/concurrency.js
+```
+
+The read baseline requires p95 below 500 ms and zero failed reads. Credentials,
+generated results, screenshots, and traces stay ignored; test source stays in Git.
+
+## Deployment
+
+**Status:** the job migration passes 47 API/database tests and 5 live workflows.
+Production HTTPS email, event-driven low-stock checks, GitHub Actions, and hosted
+verification remain pending. Free tiers have usage limits and cold-start delays.
+
+Use the root `.env.example` as the configuration reference. Set secrets only in
+the appropriate provider dashboard; never commit populated environment files.
+
+| Provider            | Setup                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Vercel              | Next.js, root `apps/web`, Node 24. Set `API_INTERNAL_URL` to the HTTPS Render origin before building.         |
+| Render Free         | Docker web service, root `apps/api`. Set backend variables and health path `/api/v1/health/ready`.            |
+| Neon Free           | Direct PostgreSQL URL with `postgresql+psycopg://` and the original SSL parameters.                           |
+| Upstash Redis Free  | TLS `rediss://` URL for `REDIS_URL`.                                                                          |
+| Upstash QStash Free | Set `JOB_TRANSPORT=qstash`, token, signing keys, and `JOB_CALLBACK_ORIGIN` to the direct HTTPS Render origin. |
+
+For one Render API instance, use this Docker command:
+
+```sh
+sh -c 'alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log'
+```
+
+Set Render's `WEB_ORIGIN` to the stable Vercel production origin and
+`SESSION_COOKIE_SECURE=true`. Browser API requests stay on Vercel's `/api/v1`
+proxy. Redeploy Vercel after changing `API_INTERNAL_URL`. Custom web domains are optional.
+
+Generate a private production `JOB_ENCRYPTION_KEY` and retain it while jobs are pending:
+
+```sh
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Create one signed QStash POST schedule for
+`https://YOUR-API.onrender.com/api/v1/jobs/maintenance`, body `{}`, cron
+`*/15 * * * *` (UTC). This handles recovery, cleanup, and current periodic stock
+checks. Include scheduled deliveries and retries in the free message budget.
+Local development uses the Compose job runner and Mailpit instead.
+
+Before deploying, back up Neon and verify restoration to a separate branch.
+Test hosted authentication, tenant isolation, the walkthrough, real email,
+exports, job recovery, accessibility, and performance. Set `E2E_BASE_URL` to the
+Vercel origin and `E2E_SKIP_MAILPIT=1` for hosted live tests; verify real inbox
+delivery separately. Retain the previous release; code rollback does not undo
+database migrations. Drain any old Celery queue before switching job systems.

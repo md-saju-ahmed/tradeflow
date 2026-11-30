@@ -4,7 +4,6 @@ from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Query, Request, Response
-from kombu.exceptions import OperationalError
 from sqlalchemy import text
 
 from app.access import ActiveTenant, Permission, Role, permits_invitation
@@ -12,8 +11,8 @@ from app.audit import record_audit
 from app.db import engine
 from app.schemas.team import InvitationInput, MemberUpdate, TokenInput
 from app.services.identity import Database, Principal, limit, token_hash
+from app.services.jobs import enqueue
 from app.services.notifications import publish_notification
-from app.worker import send_invitation
 
 Offset = Annotated[int, Query(ge=0)]
 
@@ -198,19 +197,10 @@ def create_invitation(
             "Team invitation created",
             "An invitation was created for this organization.",
         )
-    link = f"{os.getenv('WEB_ORIGIN', 'http://localhost:3000')}/invite/{token}"
-    try:
-        send_invitation.apply_async(
-            args=(str(invitation), link),
-            argsrepr="(<redacted>)",
-            expires=604800,
-            retry=False,
+        link = f"{os.getenv('WEB_ORIGIN', 'http://localhost:3000')}/invite/{token}"
+        enqueue(
+            db, "invitation", {"invitation_id": str(invitation), "link": link}, 604800
         )
-    except OperationalError as exc:
-        raise HTTPException(
-            503,
-            "The invitation was saved, but delivery could not be queued. Revoke it before retrying.",
-        ) from exc
     return {"id": invitation}
 
 

@@ -4,7 +4,13 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))",
+        ]
       interval: 5s
       timeout: 4s
       retries: 5
@@ -17,9 +23,16 @@ services:
       REDIS_URL: "redis://redis:6379/0"
       WEB_ORIGIN: "${WEB_ORIGIN:-http://localhost:3000}"
       SESSION_COOKIE_SECURE: "false"
+      JOB_TRANSPORT: local
+      JOB_ENCRYPTION_KEY: "${JOB_ENCRYPTION_KEY:?Set JOB_ENCRYPTION_KEY in .env}"
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
-    command: ["/bin/sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --no-access-log"]
+    command:
+      [
+        "/bin/sh",
+        "-c",
+        "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --no-access-log",
+      ]
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
@@ -28,7 +41,13 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5).close()"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5).close()",
+        ]
       interval: 5s
       timeout: 6s
       retries: 5
@@ -43,7 +62,11 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+        ]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -60,7 +83,7 @@ services:
   worker:
     build: ./apps/api
     environment: *api-environment
-    command: ["celery", "-A", "app.worker", "worker", "--loglevel=WARNING", "--concurrency=2"]
+    command: ["python", "-m", "app.services.jobs"]
     depends_on:
       api:
         condition: service_healthy
@@ -72,13 +95,18 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
 
-  beat:
-    build: ./apps/api
-    environment: *api-environment
-    command: ["celery", "-A", "app.worker", "beat", "--loglevel=INFO", "--schedule=/tmp/tradeflow-celerybeat"]
-    depends_on:
-      api:
-        condition: service_healthy
+  k6:
+    image: grafana/k6:1.6.1
+    profiles: ["load"]
+    environment:
+      BASE_URL: http://web:3000
+      WEB_ORIGIN: "${WEB_ORIGIN:-http://localhost:3000}"
+      DEMO_EMAIL: "${DEMO_EMAIL:-}"
+      DEMO_PASSWORD: "${DEMO_PASSWORD:-}"
+    volumes:
+      - ./apps/api/tests/load:/scripts:ro
+      - ./test-results/load:/results
+    command: ["run", "/scripts/baseline.js"]
 
 volumes:
   postgres-data:
