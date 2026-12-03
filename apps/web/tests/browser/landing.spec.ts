@@ -5,11 +5,15 @@ test("landing previews, keyboard tabs, navigation and responsive layout", async 
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const tabs = page.getByRole("tablist", { name: "Sample workspace views" });
-  await tabs.getByRole("tab", { name: "Inventory", exact: true }).click();
-  await expect(page.locator("#app-title")).toHaveText(
-    "Every unit, accounted for.",
-  );
+  const screenshot = page.getByRole("img", {
+    name: "TradeFlow dashboard showing workspace navigation, order and sales totals, current operations, and recent activity.",
+  });
+  await expect(screenshot).toBeVisible();
+  await expect
+    .poll(() =>
+      screenshot.evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
   const capabilities = page.getByRole("tablist", {
     name: "Explore product capabilities",
   });

@@ -43,9 +43,10 @@ export function FaqSection() {
           <details>
             <summary>Can I try the preview without an account?</summary>
             <p>
-              Yes. Switch between Overview, Inventory, and Sales orders in the
-              sample workspace, or explore the product tabs below it. All
-              records are illustrative and no business data is changed.
+              Yes. View a screenshot of the TradeFlow dashboard above, or
+              explore the product tabs below it. The screenshot uses a demo
+              organization, and the product tabs use illustrative records. No
+              business data is changed.
             </p>
           </details>
         </div>
