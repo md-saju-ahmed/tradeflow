@@ -4,14 +4,6 @@ export type TableView = {
   numeric: number[];
   rows: Cell[][];
 };
-export type AppView = TableView & {
-  title: string;
-  subtitle: string;
-  stats: string[][];
-  tableTitle: string;
-  note: string;
-  insight: string;
-};
 export type Feature = TableView & {
   label: string;
   title: string;
@@ -34,55 +26,6 @@ const stockRows: Cell[][] = [
   ["Paper mailer · Medium", "320", "36", "284", ["In stock", "green"]],
   ["Stretch wrap · 500 mm", "140", "20", "120", ["In stock", "green"]],
 ];
-export const appViews: Record<string, AppView> = {
-  overview: {
-    title: "Your operation, at a glance.",
-    subtitle: "A little more visibility. A lot less guesswork.",
-    stats: [
-      ["Fulfilled sales", "$24,580", "This month · USD"],
-      ["Open sales orders", "18", "Awaiting fulfillment"],
-      ["Low-stock products", "4", "Need a closer look"],
-    ],
-    tableTitle: "Recent sales orders",
-    note: "Sample organization",
-    headers: ["Order", "Customer", "Total", "Status"],
-    numeric: [2],
-    rows: orderRows,
-    insight: "A shared view of your stock, orders, and what needs attention.",
-  },
-  inventory: {
-    title: "Every unit, accounted for.",
-    subtitle: "On hand, reserved, and available. Clearly separated.",
-    stats: [
-      ["On-hand units", "1,004", "Physically in the warehouse"],
-      ["Reserved units", "224", "Committed to sales orders"],
-      ["Available units", "780", "Ready for the next order"],
-    ],
-    tableTitle: "Inventory balances",
-    note: "Main warehouse · Units",
-    headers: ["Product", "On hand", "Reserved", "Available", "Status"],
-    numeric: [1, 2, 3],
-    rows: stockRows,
-    insight:
-      "Available = on hand − reserved. Each stock change has a movement record.",
-  },
-  orders: {
-    title: "Keep every order moving.",
-    subtitle: "A clear view of commitments, progress, and what’s next.",
-    stats: [
-      ["Confirmed", "12", "Stock reserved"],
-      ["Partially fulfilled", "6", "Outstanding quantities visible"],
-      ["Fulfilled this month", "42", "Ready for invoicing"],
-    ],
-    tableTitle: "Recent sales orders",
-    note: "Sample customers · USD",
-    headers: ["Order", "Customer", "Total", "Status"],
-    numeric: [2],
-    rows: orderRows,
-    insight:
-      "Confirmation reserves stock. Fulfillment reduces on hand and consumes reservations.",
-  },
-};
 export const features: Record<string, Feature> = {
   inventory: {
     label: "Inventory management",
