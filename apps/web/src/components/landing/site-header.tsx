@@ -2,11 +2,41 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { sessionChannel } from "@/lib/session-events";
 
-export function SiteHeader() {
+export function SiteHeader({
+  workspaceHref,
+}: {
+  workspaceHref: "/dashboard" | "/onboarding" | null;
+}) {
+  const router = useRouter();
+  const primaryLabel = workspaceHref
+    ? workspaceHref === "/dashboard"
+      ? "Dashboard"
+      : "Continue setup"
+    : "Get started";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const refresh = () => router.refresh();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const channel =
+      typeof BroadcastChannel === "undefined"
+        ? null
+        : new BroadcastChannel(sessionChannel);
+    channel?.addEventListener("message", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      channel?.close();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [router]);
   useEffect(() => {
     const query = window.matchMedia("(max-width:800px)");
     const update = () => {
@@ -46,11 +76,17 @@ export function SiteHeader() {
           <a href="#faq">FAQs</a>
         </nav>
         <div className="header-actions">
-          <Link className="preview-link" href="/login">
-            Log in
+          <Link
+            className="preview-link"
+            href={workspaceHref ? "/settings/account" : "/login"}
+          >
+            {workspaceHref ? "Account settings" : "Log in"}
           </Link>
-          <Link className="button button-dark" href="/register">
-            Get started
+          <Link
+            className="button button-dark"
+            href={workspaceHref ?? "/register"}
+          >
+            {primaryLabel}
           </Link>
           <button
             className="menu-button"
@@ -78,9 +114,14 @@ export function SiteHeader() {
         <a href="#how-it-works">How it works</a>
         <a href="#teams">Who it’s for</a>
         <a href="#faq">FAQs</a>
-        <Link href="/login">Log in</Link>
-        <Link className="button button-dark" href="/register">
-          Get started
+        <Link href={workspaceHref ? "/settings/account" : "/login"}>
+          {workspaceHref ? "Account settings" : "Log in"}
+        </Link>
+        <Link
+          className="button button-dark"
+          href={workspaceHref ?? "/register"}
+        >
+          {primaryLabel}
         </Link>
       </nav>
     </header>

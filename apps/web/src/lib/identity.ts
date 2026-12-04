@@ -1,3 +1,5 @@
+import { notifySessionChanged } from "./session-events";
+
 export const roleLabels = {
   owner: "Owner",
   manager: "Manager",
@@ -43,6 +45,12 @@ export async function identityRequest(
   const payload = result.status === 204 ? null : await result.json();
   if (!result.ok) {
     throw new Error(payload?.error?.message ?? "Please try again.");
+  }
+  if (
+    method === "POST" &&
+    ["/auth/login", "/auth/register", "/auth/logout"].includes(path)
+  ) {
+    notifySessionChanged();
   }
   return payload;
 }

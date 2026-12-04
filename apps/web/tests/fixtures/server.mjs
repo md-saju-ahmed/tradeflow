@@ -28,6 +28,23 @@ const server = http.createServer(async (req, res) => {
     res.statusCode = status;
     res.end(JSON.stringify(body));
   };
+  if (path === "/auth/me" && session === "expired")
+    return send({ error: { message: "Sign in to continue." } }, 401);
+  if (path === "/auth/login" && req.method === "POST") {
+    res.setHeader(
+      "Set-Cookie",
+      "tradeflow_session=owner; Path=/; HttpOnly; SameSite=Lax",
+    );
+    return send({ organization_name: "Workspace 00" });
+  }
+  if (path === "/auth/logout" && req.method === "POST") {
+    res.setHeader(
+      "Set-Cookie",
+      "tradeflow_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
+    );
+    res.writeHead(204);
+    return res.end();
+  }
   if (path === "/auth/me")
     return send({
       name: "Alex Morgan",
