@@ -9,15 +9,22 @@ import { TeamsSection } from "./teams-section";
 import { FaqSection } from "./faq-section";
 import { ClosingSection } from "./closing-section";
 import { SiteFooter } from "./site-footer";
+import { optionalCurrentAccount } from "@/lib/current-account";
 
-export function LandingPage() {
+export async function LandingPage() {
+  const account = await optionalCurrentAccount();
+  const workspaceHref = account
+    ? account.organization_id && account.role
+      ? "/dashboard"
+      : "/onboarding"
+    : null;
   return (
     <div className="tradeflow-landing">
       <IconSprite />
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <SiteHeader />
+      <SiteHeader workspaceHref={workspaceHref} />
       <main id="main" tabIndex={-1}>
         <HeroSection />
         <AudienceSection />
