@@ -55,16 +55,32 @@ with `docker compose logs --tail=100 web api worker`. Open the app at the exact
 
 ### Sample data
 
-Set `DEMO_EMAIL` and `DEMO_PASSWORD` in `.env`; use a private password of at least
-12 characters. In PowerShell, load the values and run the seed:
+Set `DEMO_EMAIL` and `DEMO_PASSWORD` in `.env`; use a private password of
+12–128 characters. Use a dedicated demo email: the seed registers the account
+if needed, and an existing account must have no organizations before its first
+seed. Run these commands from the repository root with the local app running.
+Keep the values unquoted in `.env`; the commands below read them literally.
+
+In PowerShell:
 
 ```powershell
 Get-Content .env | ForEach-Object {
   $pair = $_ -split '=', 2
-  if ($pair.Count -eq 2 -and -not $pair[0].StartsWith('#')) {
+  if ($pair.Count -eq 2 -and $pair[0] -in @('DEMO_EMAIL', 'DEMO_PASSWORD')) {
     [Environment]::SetEnvironmentVariable($pair[0], $pair[1], 'Process')
   }
 }
+docker compose exec -T -e DEMO_EMAIL -e DEMO_PASSWORD api python -m app.seed_demo
+```
+
+In macOS/Linux Bash:
+
+```bash
+while IFS='=' read -r key value; do
+  case "$key" in
+    DEMO_EMAIL|DEMO_PASSWORD) export "$key=$value" ;;
+  esac
+done < .env
 docker compose exec -T -e DEMO_EMAIL -e DEMO_PASSWORD api python -m app.seed_demo
 ```
 
@@ -74,8 +90,12 @@ duplicating records; interrupted seeds require inspection before retrying.
 
 ## Walkthrough
 
+Sign in as the Owner of a USD organization. Use a new product with zero stock
+and no other orders or stock changes during this walkthrough.
+
 1. Create a unit, product, supplier, customer, and warehouse.
-2. Purchase 10 units at USD 5, approve the order, and receive the goods.
+2. Create a purchase order for 10 units at USD 5 each. Save the draft, submit
+   it for approval, approve it, and receive all 10 units into the warehouse.
 3. Confirm a sales order for 4 units at USD 10, then fulfill it.
 4. Issue the USD 40 invoice, download its PDF, and record payment.
 5. Verify 6 units remain on hand, none are reserved, and the invoice is Paid.
@@ -115,13 +135,23 @@ uv run pytest -q
 ```
 
 Local Pytest skips database tests unless `INVENTORY_TEST_DATABASE_URL` points to
-a migrated test database. For load tests against the seeded local app:
+a migrated, disposable PostgreSQL test database. When enabling those tests,
+also set `JOB_ENCRYPTION_KEY` in the shell running Pytest to a valid Fernet key;
+export and notification tests enqueue encrypted jobs. Generate a test key with
+`uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
+from `apps/api`. The Compose test environment supplies both variables and runs
+migrations automatically.
+
+For load tests against the seeded local app, run from the repository root:
 
 ```powershell
 New-Item -ItemType Directory -Force test-results/load
 docker compose --profile load run --rm --no-deps k6
 docker compose --profile load run --rm --no-deps k6 run /scripts/concurrency.js
 ```
+
+In macOS/Linux Bash, use `mkdir -p test-results/load` instead of `New-Item`,
+then run the same Docker commands.
 
 The read baseline requires p95 below 500 ms and zero failed reads. Credentials,
 generated results, screenshots, and traces stay ignored; test source stays in Git.
@@ -140,7 +170,8 @@ minutes. They do not upload artifacts or use dependency caches. Standard runners
 are [free for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage).
 For a private repository, stay within the account's included free minutes and
 keep paid Actions usage disabled; do not enable usage billing or larger runners.
-The first hosted workflow run still needs verification after these changes are pushed.
+Hosted workflow verification remains pending. Confirm a successful `Checks` run
+for the deployed commit in GitHub Actions before marking it verified.
 
 ### Low-stock alerts
 
@@ -161,13 +192,13 @@ Free tiers have usage limits and cold-start delays.
 Use the root `.env.example` as the configuration reference. Set secrets only in
 the appropriate provider dashboard; never commit populated environment files.
 
-| Provider            | Setup                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Vercel              | Next.js, root `apps/web`, Node 24. Set `API_INTERNAL_URL` to the HTTPS Render origin before building.         |
-| Render Free         | Docker web service, root `apps/api`. Set backend variables and health path `/api/v1/health/ready`.            |
-| Neon Free           | Direct PostgreSQL URL with `postgresql+psycopg://` and the original SSL parameters.                           |
-| Upstash Redis Free  | TLS `rediss://` URL for `REDIS_URL`.                                                                          |
-| Upstash QStash Free | Set `JOB_TRANSPORT=qstash`, token, signing keys, and `JOB_CALLBACK_ORIGIN` to the direct HTTPS Render origin. |
+| Provider            | Setup                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Vercel              | Next.js, root `apps/web`, Node 24. Set `API_INTERNAL_URL` to the HTTPS Render origin before building.             |
+| Render Free         | Docker web service, root `apps/api`. Set backend variables and health path `/api/v1/health/ready`.                |
+| Neon Free           | Direct PostgreSQL URL with `postgresql+psycopg://` and the original SSL parameters.                               |
+| Upstash Redis Free  | TLS `rediss://` URL for `REDIS_URL`.                                                                              |
+| Upstash QStash Free | Set `JOB_TRANSPORT=qstash`, token, signing keys, and `JOB_CALLBACK_ORIGIN` to the direct HTTPS Render origin.     |
 | Brevo Free          | HTTPS email API. Set `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, and `MAIL_FROM` to a verified sender email address. |
 
 For one Render API instance, leave Render's **Docker Command** override empty.
@@ -179,10 +210,12 @@ Set Render's `WEB_ORIGIN` to the stable Vercel production origin and
 `SESSION_COOKIE_SECURE=true`. Browser API requests stay on Vercel's `/api/v1`
 proxy. Redeploy Vercel after changing `API_INTERNAL_URL`. Custom web domains are optional.
 
-Generate a private production `JOB_ENCRYPTION_KEY` and retain it while jobs are pending:
+Generate a private production `JOB_ENCRYPTION_KEY` using the running local API
+container, then store it in Render's environment and retain it while jobs are pending.
+From the repository root:
 
 ```sh
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+docker compose exec -T api python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
 Create one signed QStash POST schedule for
