@@ -3,15 +3,15 @@ import AxeBuilder from "@axe-core/playwright";
 import { apiURL, webURL } from "../fixtures/urls.mjs";
 
 export const test = base.extend({
-  page: async ({ page }, run) => {
-    await page.route("**/api/v1/**", async (route) => {
+  context: async ({ context }, run) => {
+    await context.route("**/api/v1/**", async (route) => {
       const url = new URL(route.request().url());
       const response = await route.fetch({
         url: apiURL + url.pathname + url.search,
       });
       await route.fulfill({ response });
     });
-    await run(page);
+    await run(context);
   },
 });
 export { expect };
